@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.170.0/ 'sha256-aIYV0TU5bxnPAjTR3x0u9bwIvMHGVNZ+QetRHYESrdU=' 'sha256-21D1b5lE++bBPerYHZs03TgbthbgC3xCTH/+p2pul/g='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://graaefwwcsqkjbmydbai.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/three@0.170.0/ 'sha256-aIYV0TU5bxnPAjTR3x0u9bwIvMHGVNZ+QetRHYESrdU=' 'sha256-3h8PyXD2jNdvtao3UAwcosqUWYEnWCSjX2Kq0RzXfzg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://graaefwwcsqkjbmydbai.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="menace-board" content="https://graaefwwcsqkjbmydbai.supabase.co sb_publishable_wSN_1PVQSe0RnMiOFYZNrA_kdXyRMEr">
 <title>Absolute Menace</title>
@@ -1656,14 +1656,20 @@ async function layLoad(){try{const{K}=await import('./kenney.js?v=1');for(const 
   [['wail',1],['yelp',1],['wail',.94]].forEach(([k,r],i)=>{const q=SIR[i];if(!B[k]||!q)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=B[k];s.loop=true;s.playbackRate.value=r;g.gain.value=1.3;q.o.disconnect();q.o.stop();s.connect(g).connect(q.g);s.start(0,R(B[k].duration));q.o=s});
  }catch(e){console.info('crowd recordings off: '+e.message)}}
 /* The score: three recordings of the same 48 bars that run in step. Sorrow always plays; the drive comes in as his rage climbs, and the wrath on top of that.
-   Each file has half a second of the loop's other end on both sides, so the join is never heard. score.py makes them. */
-let musG=null;const MU={b:[],s:[],w:[0,0,0],t0:0,re:1,un:0,LEN:48*4*60/84,busy:0};
-async function musLoad(){if(MU.busy)return;MU.busy=1;try{for(let i=0;i<3;i++){const q=await fetch(`music/${i+1}.mp3`);if(!q.ok)throw Error(q.status);const d=await q.arrayBuffer();MU.b[i]=await new(window.OfflineAudioContext||webkitOfflineAudioContext)(2,1,32000).decodeAudioData(d);if(MU.s.length&&!MU.re)musAdd(i,AC.currentTime+.05,.05)}}catch(e){console.info('music off: '+e.message)}}
+   Each file has half a second of the loop's other end on both sides, so the join is never heard. score.py makes them.
+   Before all that, the city still has its hero: file 0 is the same tune, bright and quick (hope.py). It plays until he does real damage, then winds down like a dying record. */
+let musG=null;const MU={b:[],s:[],w:[0,0,0],t0:0,re:1,un:0,LEN:48*4*60/84,busy:0,h:null,hb:null,HL:32*4*60/126,dk:0,at:0};
+async function musLoad(){if(MU.busy)return;MU.busy=1;try{for(let i=-1;i<3;i++){const q=await fetch(`music/${i+1}.mp3`);if(!q.ok)throw Error(q.status);const d=await q.arrayBuffer();const B=await new(window.OfflineAudioContext||webkitOfflineAudioContext)(2,1,32000).decodeAudioData(d);if(i<0){MU.hb=B;continue}MU.b[i]=B;if(MU.s.length)musAdd(i,AC.currentTime+.05,.05)}}catch(e){console.info('music off: '+e.message)}}
 function musAdd(i,t,f){const s=AC.createBufferSource(),g=AC.createGain(),x=AC.createGain();s.buffer=MU.b[i];s.loop=true;s.loopStart=.5;s.loopEnd=.5+MU.LEN;x.gain.setValueAtTime(0,t);x.gain.linearRampToValueAtTime(1,t+f);g.gain.value=MU.w[i];s.connect(g).connect(x).connect(musG);s.start(t,.5+((t-MU.t0)%MU.LEN+MU.LEN)%MU.LEN);MU.s[i]={s,g,x}}
-function musGo(bar,f=.05){const t=AC.currentTime+.06;for(const o of MU.s)if(o){o.x.gain.cancelScheduledValues(t);o.x.gain.setValueAtTime(1,t);o.x.gain.linearRampToValueAtTime(0,t+max(f,.35));o.s.stop(t+1)}MU.s=[];MU.t0=t-bar*4*60/84;for(let i=0;i<3;i++)if(MU.b[i])musAdd(i,t,f)}
-function stepMus(){if(!AC||!musG||!MU.b[0])return;const t=AC.currentTime,on=state=='play'||state=='intro',r=on||state=='pause'||state=='map'?max(inf*10,foes.some(f=>f.boss&&!f.dead)?7:0,wary>1?3:0):0,sm=(a,b)=>{const u=clamp((r-a)/(b-a),0,1);return u*u*(3-2*u)};
- if(MU.re&&on){MU.re=0;MU.un=inf>=1?1:0;musGo(0)}else if(!MU.s.length){MU.re=0;musGo(0,2)}
- if(inf>=1&&on){if(!MU.un){MU.un=1;musGo(32)}}else if(inf<.95)MU.un=0; /* unleashed: straight to where the hush breaks */
+function musOff(f){const t=AC.currentTime+.06;for(const o of MU.s)if(o){o.x.gain.cancelScheduledValues(t);o.x.gain.setValueAtTime(1,t);o.x.gain.linearRampToValueAtTime(0,t+f);o.s.stop(t+f+.1)}MU.s=[]}
+function hopeOff(fall){const o=MU.h;if(!o)return;MU.h=null;const t=AC.currentTime+.03,l=fall?1.7:.5;o.x.gain.cancelScheduledValues(t);o.x.gain.setValueAtTime(1,t);o.x.gain.linearRampToValueAtTime(fall?.75:0,t+l*.55);o.x.gain.linearRampToValueAtTime(0,t+l);if(fall){o.s.playbackRate.setValueAtTime(1,t);o.s.playbackRate.exponentialRampToValueAtTime(.32,t+l)}o.s.stop(t+l+.1)}
+function hopeGo(){hopeOff();const t=AC.currentTime+.06,s=AC.createBufferSource(),x=AC.createGain();s.buffer=MU.hb;s.loop=true;s.loopStart=.5;s.loopEnd=.5+MU.HL;x.gain.setValueAtTime(0,t);x.gain.linearRampToValueAtTime(1,t+.12);s.connect(x).connect(musG);s.start(t,.5);MU.h={s,x}}
+function musGo(bar,f=.05){const t=AC.currentTime+.06;musOff(max(f,.35));MU.t0=t-bar*4*60/84;for(let i=0;i<3;i++)if(MU.b[i])musAdd(i,t,f)}
+function stepMus(){if(!AC||!musG)return;const t=AC.currentTime,on=state=='play'||state=='intro',r=on||state=='pause'||state=='map'?max(inf*10,foes.some(f=>f.boss&&!f.dead)?7:0,wary>1?3:0):0,sm=(a,b)=>{const u=clamp((r-a)/(b-a),0,1);return u*u*(3-2*u)};
+ if(MU.re&&MU.hb){MU.re=0;MU.un=0;MU.dk=0;musOff(.5);hopeGo()}
+ if(!MU.dk&&!MU.re&&on&&(bill>5e4||inf>=.1)){MU.dk=1;MU.at=t+(MU.h?1.35:0);hopeOff(true)}
+ if(MU.dk&&!MU.s.length&&MU.b[0]&&t>=MU.at){MU.un=inf>=1?1:0;musGo(MU.un?32:0,.5)}
+ if(!MU.s.length);else if(inf>=1&&on){if(!MU.un){MU.un=1;musGo(32)}}else if(inf<.95)MU.un=0; /* unleashed: straight to where the hush breaks */
  const w=state=='nuke'?[0,0,0]:[lerp(1,.8,sm(6,9)),sm(1.5,5),sm(6,8.5)];for(let i=0;i<3;i++){const o=MU.s[i];if(w[i]!=MU.w[i]||o&&o.w!=w[i]){MU.w[i]=w[i];if(o){o.w=w[i];o.g.gain.setTargetAtTime(w[i],t,MU.un&&w[i]?.05:w[i]?.9:1.6)}}}
  const v=muted||document.hidden?0:SET.music*(on?1:state=='nuke'?0:state=='pause'||state=='map'?.45:.7);if(v!=MU.v){MU.v=v;musG.gain.setTargetAtTime(v,t,document.hidden||muted?.05:.4)}}
 setInterval(()=>{try{stepMus()}catch(e){if(!MU.bad){MU.bad=1;console.warn('music',e)}}},100);
