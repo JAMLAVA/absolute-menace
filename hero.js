@@ -1,8 +1,8 @@
 // The player's body in the live game: dresses the artist-made hero from the editor's settings and moves him from what the player is doing.
 import * as T from 'three';
 import { maskGeo, maskMat } from './masks.js?v=8';
-import { people, moves } from './clothes.js?v=45';
-import { loadPack, makeHero } from './newhero.js?v=88';
+import { people, moves } from './clothes.js?v=47';
+import { loadPack, makeHero } from './newhero.js?v=90';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, ease = (k, dt) => 1 - Math.exp(-k * dt), SZ = 1.06, FEET = -1.045;
 let packP = null; export const load = () => packP || (packP = loadPack(window.PACK_BASE || 'hero/'));
 
@@ -54,32 +54,31 @@ export async function start(G) {
   // close up he is the full figure; otherwise the simple one, which also throws the shadow
   const statueTick = () => { if (stL && (G.state != 'menu' || performance.now() - stAt > 900)) castStatue(stL); if (!stN) return; const c_ = G.cam.position, near = Math.hypot(c_.x - FE.x, c_.z - FE.z) < 60; stN.visible = near; stFar.visible = !near };
 
-  let aim = V(0, 0, 1), hw = 0, fl = 0, air0 = true, landT = 9, landK = '', upT = 9, slam0 = 0, gait = 0, twist = 0, brake = 0, kn = 0, clapW = 0, tk = 0, reachK = 0, bank = 0, spv = 0, face0 = 0, turnR = 0, wob = 0, sunL = null; const vel0 = V(), acc = V(), wind = V(), knQ = new T.Quaternion();
+  let aim = V(0, 0, 1), hw = 0, fl = 0, air0 = true, landT = 9, landV = 0, cut = 0, upT = 9, slam0 = 0, gait = 0, twist = 0, brake = 0, kn = 0, clapW = 0, tk = 0, reachK = 0, bank = 0, spv = 0, face0 = 0, turnR = 0, wob = 0, sunL = null; const vel0 = V(), acc = V(), wind = V(), knQ = new T.Quaternion();
   let ff = 0, rdy = 0, gb = 0; const gAt = V(); const LQ = new T.Quaternion(), FT = new T.Quaternion(), TQ = new T.Quaternion(), EU = new T.Euler(0, 0, 0, 'YXZ');
   const HOVERING = { Hover: 1, Launch: 1 };
   // one place decides which clip plays
   const clip = (play, s) => {
      if (!play) return ['Hover', 1];
     if (P.knock > 0) return ['Tumble', 1]; if (P.slam) return ['Slam', 1];
-    if (P.fall && !P.air) return P.hs ? ['Jump_Loop', 1] : ['Hover', 1];
+    if (P.fall && !P.air) return P.hs ? ['Jump_Loop', 1] : [P.jp ? 'Jump_Loop' : 'Hover', 1];
     if (P.lw > .02) return ['Stand', 1];
     if (P.air) return P.bf > .5 ? [P.boost > .45 ? 'Fly' : 'Fly2', 1] : upT < .24 ? ['Launch', 1] : ['Hover', 1];
-    if (landT < (landK == 'Slam' ? 1.15 : .62) && s < 2) return landK == 'Slam' ? ['Land3', 1] : ['Land', 1.35];
-    if (s > 11.5) return ['Sprint_Loop', cl(s / 9.4, .8, 1.7)]; if (s > 3) return ['Jog_Fwd_Loop', cl(s / 5.2, .7, 1.65)]; if (s > .8) return ['Walk_Loop', cl(s / 1.6, .6, 1.6)];
+        if (s > 11.5) return ['Sprint_Loop', cl(s / 9.4, .8, 1.7)]; if (s > 3) return ['Jog_Fwd_Loop', cl(s / 5.2, .7, 1.65)]; if (s > .8) return ['Walk_Loop', cl(s / 1.6, .6, 1.6)];
     return Math.abs(turnR) > 1.3 ? ['Walk_Loop', .9] : ['Stand', 1];
   };
   H.cloth = (v, dt) => { statueTick();
     const intro = G.state == 'intro', play = G.state == 'play' || intro, M = C.g.matrixWorld; dt = Math.max(dt, 1e-3); C.g.visible = true; C.cape.visible = H.g.visible && H.capeOn; C.hood.visible = H.g.visible && C.hoodOn;
     const s = Math.hypot(v.x, v.z), fwd = a.set(Math.sin(P.face || 0), 0, Math.cos(P.face || 0)).clone(), lf = V(fwd.z, 0, -fwd.x);
     // things that have just happened
-    landT += dt; upT += dt; if (play && air0 && !P.air && !P.fall) { landT = P.lw > 0 || P.lt >= 0 ? 9 : 0; landK = slam0 ? 'Slam' : 'Land'; C.now = '' } if (play && !air0 && P.air) upT = 0; if (intro) landT = 9; air0 = P.air || P.fall || !play; slam0 = P.slam;
+    landT += dt; upT += dt; if (play && air0 && !P.air && !P.fall) { landT = P.lw > 0 || P.lt >= 0 ? 9 : 0; landV = cl(-vel0.y / 34, .22, 1); if (slam0 || P.lt >= 0) { fl = kn = brake = bank = 0; cut = 1 } } if (play && !air0 && P.air) upT = 0; if (intro) landT = 9; air0 = P.air || P.fall || !play; slam0 = P.slam;
     { let t = (P.face || 0) - face0; face0 = P.face || 0; t = ((t + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; turnR += (t / dt - turnR) * ease(10, dt) }
     acc.lerp(b.subVectors(v, vel0).divideScalar(dt), ease(9, dt)); vel0.copy(v);
     let [n, sp] = clip(play, s); const fly = n.startsWith('Fly') || n == 'Slam';
     // on foot the legs go where he is going and the chest stays on what he is looking at
     let want = 0, back = false; if (play && !P.air && s > .8 && P.knock <= 0) { want = Math.atan2(v.dot(lf), v.dot(fwd)); if (Math.abs(want) > 1.75) { back = true; want += want > 0 ? -Math.PI : Math.PI } }
     twist += (want - twist) * ease(12, dt); if (back) sp *= -1;
-    if (C.now != n) { const one = n.startsWith('Land'); C.play(n, one ? .09 : n == 'Tumble' ? .1 : fly || C.now?.startsWith('Fly') ? .3 : n == 'Launch' ? .08 : HOVERING[n] ? .3 : .18, one); C.now = n } C.act[n].timeScale = sp; C.advance(dt);
+    if (C.now != n) { const one = n.startsWith('Land'); C.play(n, cut ? .001 : landT < .1 ? .12 : one ? .09 : n == 'Tumble' ? .1 : fly || C.now?.startsWith('Fly') ? .3 : n == 'Launch' ? .08 : HOVERING[n] ? .3 : .18, one); C.now = n } cut = 0; C.act[n].timeScale = sp; C.advance(dt);
     fl += ((fly ? 1 : 0) - fl) * ease(9, dt); q.identity().slerp(down, fl);
     kn += ((play && P.knock > 0 ? 1 : 0) - kn) * ease(P.knock > 0 ? 16 : 7, dt);
     brake += (cl((-acc.dot(fwd) - 25) / 95, 0, 1) * (P.air && !fly && kn < .1 && play ? 1 : 0) - brake) * ease(brake > .3 ? 5 : 11, dt);
@@ -90,9 +89,15 @@ export async function start(G) {
     // dropping out of the sky, and the landing on one knee: how far into each he is
     ff += ((play && P.hs && P.fall ? 1 : 0) - ff) * ease(P.hs ? 6 : 30, dt); rdy = P.hs ? P.rd || 0 : rdy * Math.exp(-12 * dt); const lw = play ? P.lw || 0 : 0, dip = P.lt >= 0 ? Math.exp(-P.lt * 8) * (P.lk || 0) : 0;
     if (ff > .01) q.premultiply(qa.setFromAxisAngle(a.set(1, 0, 0), ff * (.16 + .34 * rdy + .04 * Math.sin(wob * 5))));
+    // how he stands without the kneel: getting up is a blend from there, with both feet on the ground all the way
+    let K0 = null; if (lw > .004) { C.g.quaternion.copy(q); C.g.position.set(0, FEET, 0); C.g.updateMatrixWorld(true); K0 = { p: H.g.worldToLocal(C.bones.pelvis.getWorldPosition(V())), f: ['foot_r', 'foot_l'].map(k => C.bones[k].getWorldPosition(V())), q: ['foot_r', 'foot_l'].map(k => C.bones[k].getWorldQuaternion(new T.Quaternion())) } }
     if (lw > .004) q.slerp(LQ.setFromEuler(EU.set(.62 + .10 * dip, -.22, .16, 'YXZ')), lw);
     C.g.quaternion.copy(q); C.g.position.set(0, FEET, 0);
-    if (lw > .004) { C.g.updateMatrixWorld(true); C.bones.pelvis.getWorldPosition(a); H.g.worldToLocal(a); C.g.position.addScaledVector(b.set(0, FEET + .47 - .07 * dip, -.08).sub(a), lw) }
+    if (lw > .004) { C.g.updateMatrixWorld(true); C.bones.pelvis.getWorldPosition(a); H.g.worldToLocal(a); C.g.position.add(b.set(0, FEET + .47 - .07 * dip, -.08).lerp(K0.p, 1 - lw).sub(a)) }
+    // an ordinary landing: feet stay where they touched, knees and back give with the speed he came in at, then he straightens up
+    const ld = landT < .62 && !P.air && !P.fall && lw < .004 ? landV * (landT < .10 ? Math.sin(landT / .10 * Math.PI / 2) : 1 - T.MathUtils.smoothstep(landT, .10, .60)) * cl(1 - (s - 1) / 3, 0, 1) : 0;
+    if (ld > .004) { C.g.updateMatrixWorld(true); const A = ['foot_r', 'foot_l'].map(k => [C.bones[k], C.bones[k].getWorldPosition(V()), C.bones[k].getWorldQuaternion(new T.Quaternion())]); C.g.position.y -= .30 * ld; C.g.position.z -= .07 * ld; C.g.updateMatrixWorld(true); X.setFromMatrixColumn(M, 0).normalize(); Z.setFromMatrixColumn(M, 2).normalize();
+      A.forEach(([B, p_, q_], i) => { C.leg(i, p_, V().copy(Z).addScaledVector(X, i ? .3 : -.3), 1); B.parent.getWorldQuaternion(qa).invert(); B.quaternion.copy(qa.multiply(q_)) }); C.spin('spine_01', X, .26 * ld); C.spin('spine_02', X, .20 * ld); for (const [S, e] of [['r', -1], ['l', 1]]) { C.spin('upperarm_' + S, Z, e * .22 * ld); C.spin('upperarm_' + S, X, .20 * ld) } }
     const hipT = Math.max(fl, kn, brake * .8); if (hipT > .002) { C.g.updateMatrixWorld(true); C.bones.pelvis.getWorldPosition(a); H.g.worldToLocal(a); C.g.position.addScaledVector(b.set(0, -.12, 0).sub(a), hipT) }
     H.g.updateMatrixWorld(true); X.setFromMatrixColumn(M, 0).normalize(); Y.setFromMatrixColumn(M, 1).normalize(); Z.setFromMatrixColumn(M, 2).normalize(); wob += dt;
     // the chest turns back to where he is looking
@@ -110,7 +115,8 @@ export async function start(G) {
     // down on one knee: right fist and knee on the ground, left foot planted out to the side, left arm thrown up behind him
     if (lw > .004) { const sc = H.g.scale.y * SZ, L = (x, y, z) => H.g.localToWorld(V(x, FEET + y, z)), D = (x, y, z) => V(x, y, z).applyQuaternion(H.g.quaternion), fe = C.fe ? .94 : 1;
       C.spin('spine_01', D(1, 0, 0), lw * .14); C.spin('spine_02', D(1, 0, 0), lw * .14); C.spin('spine_03', D(1, 0, 0), lw * .06); C.spin('spine_03', D(0, 1, 0), lw * .22);
-      C.leg(0, L(-.16, .135, -.42 * fe), D(-.25, -.55, 1), lw); C.leg(1, L(.50 * fe, .105, .20), D(.35, .8, .55), lw);
+      C.leg(0, L(-.16, .135, -.42 * fe).lerp(K0.f[0], 1 - lw), D(-.25, -.55 * lw, 1), 1); C.leg(1, L(.50 * fe, .105, .20).lerp(K0.f[1], 1 - lw), D(.35, .8 * lw, .55), 1);
+      ['foot_r', 'foot_l'].forEach((k, i) => { const B = C.bones[k]; B.parent.getWorldQuaternion(qa).invert(); B.quaternion.copy(qa.multiply(K0.q[i])); B.updateWorldMatrix(false, true) });
       FT.copy(H.g.quaternion).multiply(qa.setFromEuler(EU.set(1.0, -.1, 0, 'YXZ'))); TQ.copy(H.g.quaternion).multiply(qa.setFromEuler(EU.set(.1, -.1, 0, 'YXZ'))); C.foot(0, FT, TQ, lw); FT.copy(H.g.quaternion).multiply(qa.setFromEuler(EU.set(0, .75, 0, 'YXZ'))); C.foot(1, FT, FT, lw);
       C.reach(0, L(-.20, .115, .40), D(-1, .1, -.35), lw); C.hand(0, D(0, -1, .05), D(0, 0, -1), lw);
       C.bones.upperarm_l.getWorldPosition(c); C.reach(1, c.clone().addScaledVector(D(.62, .55, -.56).normalize(), .50 * sc), D(.3, -.2, -1), lw) }
@@ -130,8 +136,6 @@ export async function start(G) {
       C.reach(0, tp.clone().addScaledVector(fd, -.185 * sc), V().addScaledVector(hx, -.9).addScaledVector(hy, -.45).addScaledVector(hz, .25), tk); C.hand(0, fd, V().addScaledVector(hx, .45).addScaledVector(hz, -.85).addScaledVector(hy, -.1), tk); C.open(0, tk, /^(index|middle)/) }
     // lunging for a hero, and holding one: both arms out at them
     { const to = P.bg ? P.bg.p : P.lu ? P.lu.f.p : null; gb += ((to ? 1 : 0) - gb) * ease(to ? 22 : 9, dt); if (to) gAt.copy(to); if (gb > .02) { const sc = H.g.scale.y * SZ; if (to && P.bg && P.bg.h.body) P.bg.h.body.bones.neck_01.getWorldPosition(gAt); for (const [i, S, e] of [[0, 'r', -1], [1, 'l', 1]]) { C.bones['upperarm_' + S].getWorldPosition(c); d.copy(gAt).addScaledVector(X, e * .07).sub(c); const l = d.length() || 1; C.reach(i, V().copy(c).addScaledVector(d, Math.min(l, .52 * sc) / l), V().copy(Y).multiplyScalar(-1).addScaledVector(X, e * .5), gb); C.open(i, gb * .5) } } }
-    // a landing from high up ends with one fist on the ground
-    if (C.now == 'Land3') { const k = cl(1 - (landT - .5) / .3, 0, 1), sc = H.g.scale.y * SZ; if (k > 0) { C.g.updateMatrixWorld(true); C.g.localToWorld(c.set(-.13, .10, .34)); C.reach(0, c, V().copy(X).multiplyScalar(-.8).addScaledVector(Z, -.5), k); C.hand(0, V().copy(Y).multiplyScalar(-1), V().copy(Z).multiplyScalar(-1), k) } }
     if (C.eyeM) C.eyeM.emissive.copy(H.eye.color);
     if (play) wind.copy(v).multiplyScalar(-1.4); else wind.set(0, 0, 0).addScaledVector(Z, -5); const l = wind.length(); if (l > 42) wind.multiplyScalar(42 / l);
     sunL = sunL || SC.children.find(o => o.isDirectionalLight && o.castShadow); if (sunL) C.g.userData.sunD.value.subVectors(sunL.position, sunL.target.position).normalize(); if (H.capeOn) { C.stepCape(dt, wind); if (lw > .02) C.floorCape?.(H.g.localToWorld(c.set(0, FEET, 0)).y + .02) } if (C.hoodOn) C.stepHood(dt, wind);

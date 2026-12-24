@@ -3,7 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SK from 'three/addons/utils/SkeletonUtils.js';
 import { makeBones } from './bones.js?v=5';
-import { street as makeStreet } from './clothes.js?v=45';
+import { street as makeStreet } from './clothes.js?v=47';
 
 const L = new GLTFLoader();
 export async function loadPack(b = 'hero/') {
