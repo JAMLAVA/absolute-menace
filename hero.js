@@ -1,8 +1,8 @@
 // The player's body in the live game: dresses the artist-made hero from the editor's settings and moves him from what the player is doing.
 import * as T from 'three';
 import { maskGeo, maskMat } from './masks.js?v=8';
-import { people, moves } from './clothes.js?v=44';
-import { loadPack, makeHero } from './newhero.js?v=87';
+import { people, moves } from './clothes.js?v=45';
+import { loadPack, makeHero } from './newhero.js?v=88';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, ease = (k, dt) => 1 - Math.exp(-k * dt), SZ = 1.06, FEET = -1.045;
 let packP = null; export const load = () => packP || (packP = loadPack(window.PACK_BASE || 'hero/'));
 
@@ -59,7 +59,7 @@ export async function start(G) {
   const HOVERING = { Hover: 1, Launch: 1 };
   // one place decides which clip plays
   const clip = (play, s) => {
-    if (window.force_) return window.force_; if (!play) return ['Hover', 1];
+     if (!play) return ['Hover', 1];
     if (P.knock > 0) return ['Tumble', 1]; if (P.slam) return ['Slam', 1];
     if (P.fall && !P.air) return P.hs ? ['Jump_Loop', 1] : ['Hover', 1];
     if (P.lw > .02) return ['Stand', 1];
@@ -192,5 +192,5 @@ export async function start(G) {
     G.setMoves(fe ? 1 : 0, moves(c_)); const gs = people(c_, pack, [...L.map(l => l[0]), R_]); L.forEach(([, i], n) => G.setFolk(i, gs[n])); G.setRider(fe ? 1 : 0, gs[L.length]); c_.now = '' }
   for (const [H, L] of [[G.rival, G.foeLook(0, 0)], [G.ally, G.foeLook(3, 1)], [G.RIV[2][0], G.foeLook(3, 2)], [G.RIV[3][0], G.foeLook(3, 3)]]) if (H) foe(H, L);
 
-  H.twitch = v => C.twitch(v); window.newHero = () => C; window.force_ = null; H.shape(L_); H.dressHead(L_); castStatue(L_); return C;
+  H.twitch = v => C.twitch(v);  H.shape(L_); H.dressHead(L_); castStatue(L_); return C;
 }

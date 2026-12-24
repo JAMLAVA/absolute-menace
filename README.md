@@ -2,7 +2,7 @@
 
 A comic-book game where you play a flying supervillain having a very bad day in a very breakable city. Runs in the browser, best with a mouse and keyboard on a computer.
 
-This is a static page. It has no server, asks for no permissions and saves scores only in your own browser.
+This is a static page that asks for no permissions. If you put your name on the leaderboard, that name, your score and the date go on a public list.
 
 ## Credits
 - 3D by [three.js](https://threejs.org) (MIT)
