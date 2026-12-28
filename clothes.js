@@ -5,7 +5,7 @@ const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 const TH = 48, DY = .01, V3 = T.Vector3;
 
 export function tailor(C, slim = 0) {
-  const fe = C.fe, G0 = C.body.geometry, sk = C.body.skeleton, B = sk.bones, NB = B.length, bi = Object.fromEntries(B.map((b, i) => [b.name, i])), rest = n => new V3().setFromMatrixPosition(sk.boneInverses[bi[n]].clone().invert());
+  const fe = C.fe, G0 = C.geo0, sk = C.body.skeleton, B = sk.bones, NB = B.length, bi = Object.fromEntries(B.map((b, i) => [b.name, i])), rest = n => new V3().setFromMatrixPosition(sk.boneInverses[bi[n]].clone().invert());
   const NK = fe ? 1.499 : 1.541, sh_ = rest('upperarm_l'), el = rest('lowerarm_l'), wr = rest('hand_l'), hp = rest('thigh_l'), kn = rest('calf_l'), an = rest('foot_l');
   const along = (A, B_, C_, k, e) => (v) => { const t = v[k]; return k == 'x' ? 0 : 0 }; void along;
   const line = (P, k, e) => t => { const [a, b, c] = P; const up = P[2][k] > P[0][k], s = up ? 1 : -1, q = t * s, f = (p, r) => { const u = (q - p[k] * s) / ((r[k] - p[k]) * s); return lerp(p[e], r[e], mn(1.3, mx(-.6, u))) }; return q < b[k] * s ? f(a, b) : f(b, c) };
@@ -124,7 +124,7 @@ export function street(C) {
 export const RB = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
 const toRB = n => { let i = RB.indexOf(n); if (i >= 0) return i; const s = n.slice(-2); return /^(index|middle|ring|pinky|thumb)/.test(n) ? RB.indexOf('hand' + s) : /^ball/.test(n) ? RB.indexOf('foot' + s) : 0 };
 
-export function people(C, P, list) {
+export async function people(C, P, list, rest) {
   const t = tailor(C, 1), { fe, NK, cut, NB, bi } = t, EY = fe ? 1.655 : 1.699, bone = t.bone, map = t.B.map(b => toRB(b.name));
   const hairM = (k, dy = 0) => { let out = null; P.hair[k].scene.traverse(m => { if (m.isSkinnedMesh) { const M = t.weld(m.geometry, m.skeleton.bones.map(b => b.name), 1); for (const v of M.v) { v.p = [v.p[0], v.p[1] + dy, v.p[2]]; v.w = bone('Head') } out = M } }); return out };
   const part_ = re => { let r = null; C.root.traverse(m => { if (m.isSkinnedMesh && re.test(m.name + m.material.name)) r ||= m }); return r }, eyeR = part_(/Eyes/), browR = part_(/Eyebrows/), brows = browR && t.weld(browR.geometry, null, 1);
@@ -137,7 +137,7 @@ export function people(C, P, list) {
   // the hands hang half open: worked out once from how he stands, then kept that way
   C.at('Stand', .4); const SM = t.mats(), fin = t.B.map(b => /^(index|middle|ring|pinky|thumb)/.test(b.name)), HI = ['l', 'r'].map(s => new T.Matrix4().fromArray(SM[bi['hand_' + s]]).invert().elements), relax = (p, w) => { let f = 0, l = 0, r = 0; const q = new Float32Array(NB); for (let j = 0; j < NB; j++) if (w[j] && (fin[j] || /^hand/.test(t.B[j].name))) { q[j] = w[j]; if (fin[j]) f += w[j]; t.B[j].name.endsWith('_l') || /_l$/.test(t.B[j].name) ? l += w[j] : r += w[j] } if (f < .02) return p; const k = l + r; for (let j = 0; j < NB; j++) q[j] /= k; const [x, y, z] = t.posed(SM, p, q), e = HI[l > r ? 0 : 1]; return [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]] };
 
-  return list.map(o => {
+  const dress_ = o => {
     const S_ = !o.poses, ms = S_ ? [ID] : o.poses.map(pose), NP = ms.length, Pn = ms.map(() => []), Cc = [], Rp = [], I = [], Bi = [], Bw = [], own = new Map(); let nv = 0;
     const tie = w => { const r = new Float32Array(20); for (let j = 0; j < NB; j++) if (w[j]) r[map[j]] += w[j]; const q = [...r.keys()].sort((a, b) => r[b] - r[a]).slice(0, 3), k = q.reduce((a, b) => a + r[b], 0) || 1; Bi.push(...q); Bw.push(...q.map(b => r[b] / k)) };
     const add = (v, d, code, hd, sh) => { let p = v.p.map((c, e) => c + v.n[e] * d); if (S_) { p = relax(p, v.w); Pn[0].push(...p); tie(v.w) } else ms.forEach((m, k) => Pn[k].push(...t.posed(m, p, v.w))); Cc.push(sh, code / 10, hd); if (hd) Rp.push(v.p[0] * 1.22, (v.p[1] - EY) * .95 + .004, v.p[2]); else Rp.push(0, 0, 0); return nv++ };
@@ -154,7 +154,7 @@ export function people(C, P, list) {
     const sl = { tee: fe ? .32 : .37, dress: .285, knit: W_ + .004, hoodie: W_ + .010, cop: W_ - .004, suit: W_ - .014, coat: W_ + .002 }[top], be = fe ? 1.025 : 1.035, hem = { tee: be - .10, knit: be - .115, hoodie: be - .125, cop: be - .012, suit: be - .175, coat: be - .145, dress: be + .01 }[top], op = top == 'coat' ? y => y < 1.2 ? .030 : .030 + .064 * ss(1.2, NK, y) : y => y > 1.10 ? .010 + .082 * ss(1.10, NK, y) : .010 + (1.10 - y) * .16;
     // skin that shows
     const nkS = jk ? .0 : -.012, onSkin = (x, y, z) => isA(x, y) ? ab(x) > sl - .025 : y > 1.3 ? t.neckOf(y, z) > nkS - .02 : dress && y < .66 && y > .06, skinM = thin(t.BODY, (x, y) => y > NK + .03 && ab(x) < .13 ? .0125 : ab(x) > W_ - .02 && y > 1.2 ? .0085 : .03);
-    if (S_) { const hat = o.hair == 'police' ? (fe ? 1.700 : 1.742) : o.hair == 'beanie' ? (fe ? 1.745 : 1.787) : 9, head = (x, y, z) => ab(x) < .13 && y > 1.3; painted(t.BODY, C.body.geometry, (x, y, z) => head(x, y, z) && onSkin(x, y, z) && y < hat, (x, y, z) => y < NK + .02 ? .012 : z > .045 && ab(x) < .062 && y < EY + .06 ? .0052 : .012, 1);
+    if (S_) { const hat = o.hair == 'police' ? (fe ? 1.700 : 1.742) : o.hair == 'beanie' ? (fe ? 1.745 : 1.787) : 9, head = (x, y, z) => ab(x) < .13 && y > 1.3; painted(t.BODY, C.geo0, (x, y, z) => head(x, y, z) && onSkin(x, y, z) && y < hat, (x, y, z) => y < NK + .02 ? .012 : z > .045 && ab(x) < .062 && y < EY + .06 ? .0052 : .012, 1);
       put(skinM, (x, y, z) => onSkin(x, y, z) && !head(x, y, z) ? 1 : -1, { rim: 0 }); if (eyes) painted(eyes, eyeR.geometry, () => true, () => .0045, 2); if (brows) put(thin(brows, () => .004), 2, { rim: 0 }) }
     else {put(skinM, (x, y, z) => onSkin(x, y, z) && y > NK + .025 && ab(x) < .13 && !(o.hair == 'police' && y > (fe ? 1.700 : 1.742)) ? 1 : -1, { hd: fe ? 1 : .5, rim: 0 }); put(skinM, (x, y, z) => onSkin(x, y, z) && !(y > NK + .025 && ab(x) < .13) ? 1 : -1, { rim: 0 }); if (eyes) put(thin(eyes, () => .012), 1, { hd: fe ? 1 : .5, rim: 0, sh: .74 }); }
     // shoes with a sole of their own, or boots laced to above the ankle; then the trousers
@@ -200,7 +200,7 @@ export function people(C, P, list) {
 
     const g_ = new T.BufferGeometry(), F3 = a => new T.Float32BufferAttribute(a, 3), k_ = .955 * (o.s || 1); if (!S_) for (const s of Pn) { let lo = 9; for (let i = 1; i < s.length; i += 3) lo = mn(lo, s[i]); for (let i = 0; i < s.length; i += 3) { s[i] *= k_; s[i + 1] = (s[i + 1] - lo) * k_; s[i + 2] *= k_ } }
     g_.setAttribute('position', F3(Pn[0])); g_.setAttribute('rp0', F3(Rp)); g_.setAttribute('color', F3(Cc)); if (S_) { g_.setAttribute('bi', F3(Bi)); g_.setAttribute('bw', F3(Bw)) } g_.userData.k = k_; g_.setIndex(I); g_.computeVertexNormals(); for (const [j, n] of own) g_.attributes.normal.setXYZ(j, ...n); return g_
-  });
+  }, R_ = []; for (const o of list) { R_.push(dress_(o)); await rest?.() } return R_;
 }
 
 // ── how they move: every clip is played once on the hero's skeleton and written down, fifteen frames a second ──

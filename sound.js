@@ -78,5 +78,8 @@ const J=[['heckle',heckle],['gasp',gasp],['heart',heart],['twang',twang],['twang
  ['glass',()=>glass(1.2,34)],['glass',()=>glass(.9,22)],['glass',()=>glass(1.7,60)],['thud',()=>thud(.55,58,700)],['thud',()=>thud(.45,72,1000)],['step',step],['step',step],['step',step],['groan',groan],['groan',groan],['groan',groan],['horn',()=>horn(392)],['horn',()=>horn(330)],
  ['rumble',rumble],['fire',fire],['rotor',()=>rotor(1)],['chop',()=>rotor(.72)],['jet',jet],['liner',liner],['tank',tank],['car',car],['hum',hum],['ship',ship],['beam',beam],['wind',wind],['town',town],['sea',sea]];
 export const S={};
-// one recording per turn of the event loop, so the loading bar keeps moving
-export const ready=(async()=>{for(const[k,f]of J){await new Promise(r=>setTimeout(r));(S[k]||=[]).push(f())}})();
+// made on a thread of its own, so the picture never waits for a sound. Without threads: one per turn of the event loop
+const WK=typeof WorkerGlobalScope!='undefined'&&self instanceof WorkerGlobalScope;
+if(WK)self.onmessage=()=>{for(const[k,f]of J){const d=f();self.postMessage([k,d],[d.buffer])}self.postMessage(0)};
+const here=async()=>{for(const k in S)delete S[k];for(const[k,f]of J){await new Promise(r=>setTimeout(r));(S[k]||=[]).push(f())}};
+export const ready=WK?null:(async()=>{try{await new Promise((ok,no)=>{const w=new Worker(new URL(import.meta.url),{type:'module'});w.onmessage=e=>{if(!e.data){w.terminate();ok();return}(S[e.data[0]]||=[]).push(e.data[1])};w.onerror=e=>{e.preventDefault?.();no(e)};w.postMessage(1)})}catch{await here()}})();

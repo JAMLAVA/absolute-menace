@@ -7,6 +7,7 @@ This is a static page that asks for no permissions. If you put your name on the 
 ## Credits
 - 3D by [three.js](https://threejs.org) (MIT)
 - Base character models, hair and animations: Quaternius (CC0)
+- Skeleton: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/), simplified and reshaped for this game.
 - Music: original score, played with the VSCO 2 Community Edition orchestra (CC0)
 - Choir samples derived from [VocalSet](https://doi.org/10.5281/zenodo.1442513) (Wilkins, Seetharaman, Wahl, Pardo 2018), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), by way of [epic-choir](https://github.com/thepok/epic-choir) by thepok (CC BY 4.0). Retuned, cut and mixed into the score for this game
 - Sounds: Kenney (CC0) and Freesound contributors (CC0): HowardV, belthazarus, craigsmith, magnuswaker, unfa, Tiagorlp, greyfeather, conleec, WBJB1, qubodup, hannahbelle144, ShangusBurger, eyesplice, MicktheMicGuy, keweldog
