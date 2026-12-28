@@ -71,12 +71,16 @@ const pluck=(d,at,f,g,l)=>{const n=floor(SR/f),b=Float32Array.from({length:n},W)
 const twang=()=>{const d=mk(.7);pluck(d,0,R(170,260),.9,.65);const H=svf(2);add(d,0,.05,t=>H(W(),2600)*exp(-t/.006)*1.2);return fade(norm(d))};
 const snap=()=>{const d=mk(2.4),H=svf(2),M=svf(1,.8),L=svf(0,.8);let p=0;pluck(d,0,92,.8,1.6);pluck(d,.004,61,.7,2.2);for(let i=0;i<d.length;i++){const t=i/SR,x=W();p+=(30+120*exp(-t*22))/SR;d[i]+=H(x,2000)*1.7*exp(-t/.01)+M(x,1500*exp(-t*20)+300)*1.7*exp(-t/.045)+sin(p*2*PI)*1.25*exp(-t/.33)+L(x,120)*1.3*exp(-t/.4)+sin(2*PI*3150*t)*.05*min(1,t/.2)*exp(-t/.7)}for(let i=0;i<d.length;i++)d[i]=tanh(d[i]*1.5);return fade(norm(d),.2)};
 
+// the tracking room: a sweep finding something, and the alarm. And the tube: air rising through thick water
+const ping=()=>{const d=mk(1.6);for(const[a,g]of[[0,1],[.34,.32],[.68,.12]])add(d,a,.9,t=>(sin(2*PI*1180*t)+.35*sin(2*PI*2360*t))*g*min(1,t/.004)*exp(-t/.16));return fade(norm(d))};
+const klax=()=>{const d=mk(.62),L=svf(0,.9);let p=0;for(let i=0;i<d.length;i++){const t=i/SR,f=t<.29?620:465;p+=f/SR;d[i]=L(tanh(3*sin(p*2*PI)+1.2*sin(p*4*PI)),2300)*min(1,t/.01,(.6-t)/.04)*(t>.27&&t<.31?.3:1)}return fade(norm(d,.85))};
+const bub=()=>seam(4,d=>{const A=svf(0,.7);for(let i=0;i<d.length;i++)d[i]=A(W(),140)*.35;for(let k=0;k<90;k++){const f=R(170,620),l=R(.03,.11),g=R(.15,.8)**1.5,u=R(4,14);let p=0;add(d,R(4.2),l,t=>{p+=f*(1+u*t)/SR;return sin(p*2*PI)*g*sin(PI*t/l)*exp(-t/l)})}norm(d)});
 // how a street sounds after a bang: a few hard walls, then a dark tail
 export function echo(AC){const Q=AC.sampleRate,n=floor(2.4*Q),b=AC.createBuffer(2,n,Q);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){const t=i/Q;l+=(W()-l)*min(.9,(3200*exp(-t*2)+250)*6.28/Q);d[i]=l*exp(-t*2.9)*min(1,t/.02)}for(let k=0;k<9;k++){const t=R(.025,.34);d[floor(t*Q)]+=R(.2,.5)*(R()<.5?-1:1)*(1-t*2.4)}}return b}
 const J=[['heckle',heckle],['gasp',gasp],['heart',heart],['twang',twang],['twang',twang],['snap',snap],['blast',()=>blast(2.4,{})],['blast',()=>blast(2.1,{lp:3200,sub:75})],['blast',()=>blast(2.8,{lp:2000,sub:52})],['big',()=>blast(5,{lp:1700,sub:46,deb:110,drive:3.2})],['fall',()=>fall(4.2)],['fall',()=>fall(5)],['clap',()=>clap(3)],['sonic',()=>sonic(2.6)],
  ['pistol',()=>gun(.5,5200,190,.018,.6)],['mg',()=>gun(.45,3600,120,.03,1)],['mg',()=>gun(.45,3900,132,.028,1)],['cannon',()=>blast(1.9,{lp:4200,sub:88,deb:6,crack:1.8,drive:3.4})],['rocket',rocket],['metal',()=>metal(1.1,5,260,900)],['metal',()=>metal(.9,4,340,1200)],['metal',()=>metal(1.4,7,190,760)],
  ['glass',()=>glass(1.2,34)],['glass',()=>glass(.9,22)],['glass',()=>glass(1.7,60)],['thud',()=>thud(.55,58,700)],['thud',()=>thud(.45,72,1000)],['step',step],['step',step],['step',step],['groan',groan],['groan',groan],['groan',groan],['horn',()=>horn(392)],['horn',()=>horn(330)],
- ['rumble',rumble],['fire',fire],['rotor',()=>rotor(1)],['chop',()=>rotor(.72)],['jet',jet],['liner',liner],['tank',tank],['car',car],['hum',hum],['ship',ship],['beam',beam],['wind',wind],['town',town],['sea',sea]];
+ ['rumble',rumble],['fire',fire],['rotor',()=>rotor(1)],['chop',()=>rotor(.72)],['jet',jet],['liner',liner],['tank',tank],['car',car],['hum',hum],['ship',ship],['beam',beam],['wind',wind],['town',town],['sea',sea],['ping',ping],['klax',klax],['bub',bub]];
 export const S={};
 // made on a thread of its own, so the picture never waits for a sound. Without threads: one per turn of the event loop
 const WK=typeof WorkerGlobalScope!='undefined'&&self instanceof WorkerGlobalScope;
