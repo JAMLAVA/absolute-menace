@@ -1,9 +1,10 @@
 // The player's body in the live game: dresses the artist-made hero from the editor's settings and moves him from what the player is doing.
 import * as T from 'three';
-import { maskGeo, maskMat, clothFit, maskEdge } from './masks.js?v=30';
-import { people, moves } from './clothes.js?v=54';
-import { loadPack, makeHero } from './newhero.js?v=132';
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, ease = (k, dt) => 1 - Math.exp(-k * dt), SZ = 1.06, FEET = -1.045;
+import { matN } from './matter.js?v=2';
+import { maskGeo, maskMat, clothFit, maskEdge } from './masks.js?v=34';
+import { people, moves } from './clothes.js?v=58';
+import { loadPack, makeHero } from './newhero.js?v=153';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, ease = (k, dt) => 1 - Math.exp(-k * dt), SZ = 1.06, FEET = -1.045, SOLE = -1.3376;
 let packP = null; export const load = () => packP || (packP = loadPack(window.PACK_BASE || 'hero/'));
 
 export async function start(G) {
@@ -20,10 +21,10 @@ export async function start(G) {
   H.shape = L => { L_ = L; use(KIND(L)); C.dress(L) };
   // masks and hood are the game's own, fitted to this head
   const NOHOOD = { visor: 1, knight: 1, horned: 1 };
-  const deck = (C, L, U, gear) => { const bare = L.capeStyle == 'none', M = !G.MASKS[L.mask] || C.skel || bare && G.MASKS[L.mask].shade ? 'none' : L.mask /* no masks on a skeleton; a hood needs a cape */, D = G.MASKS[M], fe = C.fe ? 1 : 0; U.cM.value.set(L.maskCol || D.c); for (const [n, k] of [['cE', 'maskTrim'], ['cL', 'maskEye']]) (U[n] ||= { value: new T.Color() }).value.set(G.mkC(L, k)); for (const k in gear) gear[k].visible = false;
-    const put = (k, geo, mat) => { const gk = k + fe + (C.skel ? 's' : ''); let o = gear[gk]; if (!o) { o = gear[gk] = new T.Mesh(geo(), mat()); o.castShadow = o.receiveShadow = true; C.onHead(o, V(0, fe ? -.0415 : 0, 0)) } o.visible = true; return o };
-    if (D.shade) { } else if (M != 'none') put(M, () => maskGeo(M == 'hfull' && C.skel ? 'hfulls' : M, fe, C.headGeo), () => maskMat(M, U)); C.oneHead(M == 'hfull' && !C.skel, () => clothFit(fe, C.headGeo), () => [maskEdge, maskMat('hfull', U)]); C.U.uSh.value = D.shade ? 1 : 0; C.U.uSm.value = M == 'hfull' && C.skel ? 1 : 0; /* his skull sits inside the mask */ C.U.uNk.value = D.full && !D.shade ? D.mouth ? 1 : 2 : 0; /* a mask over the whole head colours the neck to match */ C.U.cNk.value.copy(U.cM.value); C.U.cRm.value.copy(U.cE.value); C.hoodOn = !bare && (!!L.hood || !!D.shade) && !NOHOOD[M]; C.hood.visible = C.hoodOn; C.U.uHo.value = C.hoodOn ? .10 : 0; C.eyesOn(!/domino|cowl|skull|visor|horned|knight|shade|hopen|hfull/.test(M)); C.pieces.neck.visible = !D.shade && !C.skel && L.outfit == 'suit';
-    let h = HAIR[L.hairStyle] || 'styled', f = fe ? 'none' : L.facial; if (D.full) h = 'bald'; else if (C.hoodOn && h != 'bald') h = 'buzz'; if (D.face || D.half || D.full && !(D.mouth && f != 'full')) f = 'none'; C.U.uHd.value = C.hoodOn ? .3 : 1; C.showHair(h, f, !D.face && !D.full && M != 'domino') };
+  const deck = (C, L, U, gear) => { L = C.plain(L); const bare = L.capeStyle == 'none', M = !G.MASKS[L.mask] || C.skel || bare && G.MASKS[L.mask].shade ? 'none' : L.mask /* no masks on a skeleton; a hood needs a cape */, D = G.MASKS[M], fe = C.fe ? 1 : 0; U.cM.value.set(L.maskCol || D.c); (U.uMm ||= { value: 0 }).value = C.U.uMm.value = M == 'none' || D.shade ? 0 : matN(L.maskMat); for (const [n, k] of [['cE', 'maskTrim'], ['cL', 'maskEye']]) (U[n] ||= { value: new T.Color() }).value.set(G.mkC(L, k)); for (const k in gear) gear[k].visible = false;
+    const put = (k, geo, mat) => { const gk = k + fe + (C.skel ? 's' : ''); let o = gear[gk]; if (!o && k == 'cowl') o = gear[gk] = C.cowlPiece(geo(), mat()); else if (!o) { o = gear[gk] = new T.Mesh(geo(), mat()); o.castShadow = o.receiveShadow = true; C.onHead(o, V(0, fe ? -.0415 : 0, 0)) } o.visible = true; return o };
+    if (D.shade) { } else if (M != 'none') put(M, () => maskGeo(M == 'hfull' && C.skel ? 'hfulls' : M, fe, C.headGeo), () => maskMat(M, U)); C.oneHead(M == 'hfull' && !C.skel, () => clothFit(fe, C.headGeo), () => [maskEdge, maskMat('hfull', U)]); C.U.uSh.value = D.shade ? 1 : 0; C.U.uSm.value = M == 'hfull' && C.skel ? 1 : 0; /* his skull sits inside the mask */ C.U.uNk.value = D.full && !D.shade ? D.mouth ? 1 : 2 : 0; /* a mask over the whole head colours the neck to match */ C.U.cNk.value.copy(U.cM.value); C.U.cRm.value.copy(U.cE.value); C.hoodOn = !bare && (!!L.hood || !!D.shade) && !NOHOOD[M]; C.hood.visible = C.hoodOn; C.U.uHo.value = C.hoodOn ? .10 : 0; C.dotsOn(!!D.shade && !!L.dots && !C.skel, L.laser || L.eyes); C.eyesOn(!/domino|cowl|skull|visor|horned|knight|shade|hopen|hfull/.test(M)); C.pieces.neck.visible = !C.U.uCh.value && !D.shade && !C.skel && L.outfit == 'suit';
+    let h = HAIR[L.hairStyle] || 'styled', f = fe ? 'none' : L.facial; if (D.full) h = 'bald'; else if (C.hoodOn && h != 'bald') h = 'buzz'; if (D.face || D.half || D.full && !(D.mouth && f != 'full')) f = 'none'; C.U.uHd.value = C.hoodOn ? .3 : 1; C.showHair(h, f, !D.face && !D.full && M != 'domino' && !C.U.uCh.value) };
   H.dressHead = L => { deck(C, L, H.U, gear); const k = JSON.stringify({ ...L, mood: 0 }); if (k != stK) { stK = k; stL = L; stAt = performance.now() } };
   // cast before anyone is watching: on the loading screen, or once he has stopped changing his clothes in the editor
   H.statue = () => { if (stL) castStatue(stL) };
@@ -33,7 +34,7 @@ export async function start(G) {
   const gold = h => { tc.set(h); const l = tc.r * .3 + tc.g * .55 + tc.b * .15; return '#' + dark.clone().lerp(lite, .30 + .70 * Math.sqrt(l)).getHexString() };
   const castStatue = L => { stL = null; if (!FE) return; const fe = L.body == 'woman', k = KIND(L); let S = casts[k];
     if (!S) { S = casts[k] = { c: makeHero(pack, { body: k }), gear: {}, U: {}, box: new T.Group() }; for (const n in H.U) { const v = H.U[n].value; S.U[n] = { value: v && v.clone && !v.isTexture ? v.clone() : v } } S.box.add(S.c.g, S.c.cape, S.c.hood); S.c.g.userData.sunD.value.set(.4, .8, .4) }
-    const c_ = S.c, LG = { ...L }; for (const n of ['suit', 'dark', 'glove', 'trim', 'cape', 'hair', 'eyes', 'skin', 'bone']) LG[n] = gold(L[n]); LG.lash = LG.hair; LG.maskCol = gold(L.maskCol || (G.MASKS[L.mask] || {}).c || '#888888'); for (const n of ['maskTrim', 'maskEye']) LG[n] = gold(G.mkC(L, n));
+    const c_ = S.c, LG = { ...L }; for (const k in LG) if (/Mat$/.test(k)) LG[k] = 'std'; for (const n of ['suit', 'dark', 'glove', 'trim', 'cape', 'hair', 'eyes', 'skin', 'bone']) LG[n] = gold(L[n]); LG.emblemCol = gold(L.emblemCol || L.trim); LG.lash = LG.hair; LG.maskCol = gold(L.maskCol || (G.MASKS[L.mask] || {}).c || '#888888'); for (const n of ['maskTrim', 'maskEye']) LG[n] = gold(G.mkC(L, n));
     for (const [n, o] of [['cS', 'suit'], ['cD', 'dark'], ['cG', 'glove'], ['cT', 'trim'], ['cH', 'hair'], ['cC', 'cape'], ['cK', 'skin']]) if (S.U[n]) S.U[n].value.set(LG[o]);
     // pose him at the origin, facing forward, then stand him on the plinth
     S.box.removeFromParent(); S.box.visible = true; S.box.position.set(0, 0, 0); S.box.scale.setScalar(1); S.box.updateMatrixWorld(true); c_.dress(LG); deck(c_, LG, S.U, S.gear); c_.at('Stand', .4); c_.g.updateMatrixWorld(true);
@@ -55,46 +56,59 @@ export async function start(G) {
   const statueTick = () => { if (stL && (G.state != 'menu' || performance.now() - stAt > 900)) castStatue(stL); if (!stN) return; const c_ = G.cam.position, near = Math.hypot(c_.x - FE.x, c_.z - FE.z) < 60; stN.visible = near; stFar.visible = !near };
 
   let aim = V(0, 0, 1), hw = 0, fl = 0, air0 = true, landT = 9, landV = 0, cut = 0, upT = 9, slam0 = 0, gait = 0, twist = 0, brake = 0, kn = 0, cu_ = 0, clapW = 0, pw = 0, pwK = 'li', tk = 0, reachK = 0, bank = 0, spv = 0, face0 = 0, turnR = 0, wob = 0, sunL = null; const vel0 = V(), acc = V(), wind = V(), knQ = new T.Quaternion();
-  let ff = 0, rdy = 0, gb = 0; const gAt = V(); const LQ = new T.Quaternion(), FT = new T.Quaternion(), TQ = new T.Quaternion(), EU = new T.Euler(0, 0, 0, 'YXZ');
-  const HOVERING = { Hover: 1, Launch: 1 };
+  let ju = 0, jk_ = 1, ff = 0, rdy = 0, gb = 0; const gAt = V(); const LQ = new T.Quaternion(), FT = new T.Quaternion(), TQ = new T.Quaternion(), EU = new T.Euler(0, 0, 0, 'YXZ');
+  const lw_ = () => P.lw || 0, HOVERING = { Hover: 1, Launch: 1 };
+  // what trails behind: every limb is a weight on a spring that the body drags along, legs slower than arms, shins slower than thighs. [bone, side, stiffness, damping, how far]
+  const LIMB = [['upperarm_r', -1, 150, 8.5, .55], ['upperarm_l', 1, 138, 8, .55], ['thigh_r', -1, 92, 7, .42], ['thigh_l', 1, 84, 6.6, .42], ['calf_r', -1, 60, 5.4, .50], ['calf_l', 1, 55, 5.2, .50]].map(([n, e, k, d, m]) => ({ n, e, k, d, m, arm: n[0] == 'u', shin: n[0] == 'c', x: 0, z: 0, vx: 0, vz: 0 })), pull = V();
+  let bK = 9, bo0 = 0, flr = 0, flv = 0, fly0 = false, sw_ = 0, st_ = 0, pit0 = 0, pitR = 0, tl_ = 0, lnX = 0, lnZ = 0, lvX = 0, lvZ = 0;
   // one place decides which clip plays
   const clip = (play, s) => {
      if (!play) return [P.mf ? 'Fly' : 'Hover', 1];
-    if (P.knock > 0) return ['Tumble', 1]; if (P.slam) return ['Slam', 1];
-    if (P.fall && !P.air) return P.hs ? ['Jump_Loop', 1] : [P.jp ? 'Jump_Loop' : 'Hover', 1];
+    if (P.knock > 0) return ['Tumble', 1]; if (P.slam) return [P.bf > .45 ? 'Slam' : 'Hover', 1];
+    if (P.fall && !P.air) return [P.hs ? 'Jump_Loop' : 'Stand', 1];
     if (P.lw > .02) return ['Stand', 1];
-    if (P.air) return P.bf > .5 ? [P.boost > .45 ? 'Fly' : 'Fly2', 1] : upT < .24 ? ['Launch', 1] : ['Hover', 1];
-        if (s > 11.5) return ['Sprint_Loop', cl(s / 9.4, .8, 1.7)]; if (s > 3) return ['Jog_Fwd_Loop', cl(s / 5.2, .7, 1.65)]; if (s > .8) return ['Walk_Loop', cl(s / 1.6, .6, 1.6)];
+    if (P.air) return P.bf > .5 ? [P.boost > .45 || C.now == 'Fly' ? 'Fly' : 'Fly2', 1] : upT < .24 ? ['Launch', 1] : ['Hover', 1];
+        if (s > 11.5) return ['Sprint_Loop', cl(s / 10.7, .8, 1.75)]; if (s > 3) return ['Jog_Fwd_Loop', cl(s / 7.2, .5, 1.6)]; if (s > .8) return ['Walk_Loop', cl(s / 1.18, .6, 2.4)];
     return Math.abs(turnR) > 1.3 ? ['Walk_Loop', .9] : ['Stand', 1];
   };
+  // for his portrait: he looks that way at once, eyes as bright as they are set
+  H.faceTo = d => { H.g.updateMatrixWorld(true); C.lookAt(d, 1); H.g.updateMatrixWorld(true); C.lookAt(d, 1); H.g.updateMatrixWorld(true); if (C.eyeM) C.eyeM.emissive.copy(H.eye.color) };
   H.cloth = (v, dt) => { statueTick();
     const intro = G.state == 'intro' || G.state == 'open', play = G.state == 'play' || G.state == 'arrive' || intro, M = C.g.matrixWorld; dt = Math.max(dt, 1e-3); C.g.visible = true; C.cape.visible = H.g.visible && H.capeOn; C.hood.visible = H.g.visible && C.hoodOn;
     const s = Math.hypot(v.x, v.z), fwd = a.set(Math.sin(P.face || 0), 0, Math.cos(P.face || 0)).clone(), lf = V(fwd.z, 0, -fwd.x);
     // things that have just happened
     landT += dt; upT += dt; if (play && air0 && !P.air && !P.fall) { landT = P.lw > 0 || P.lt >= 0 ? 9 : 0; landV = cl(-vel0.y / 34, .22, 1); if (slam0 || P.lt >= 0) { fl = kn = brake = bank = 0; cut = 1 } } if (play && !air0 && P.air) upT = 0; if (intro) landT = 9; air0 = P.air || P.fall || !play; slam0 = P.slam;
     { let t = (P.face || 0) - face0; face0 = P.face || 0; t = ((t + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI; turnR += (t / dt - turnR) * ease(10, dt) }
-    acc.lerp(b.subVectors(v, vel0).divideScalar(dt), ease(9, dt)); vel0.copy(v);
+    pull.subVectors(v, vel0).divideScalar(dt).clampLength(0, 420); acc.lerp(b.subVectors(v, vel0).divideScalar(dt), ease(9, dt)); vel0.copy(v);
     let [n, sp] = clip(play, s); const fly = n.startsWith('Fly') || n == 'Slam';
     // on foot the legs go where he is going and the chest stays on what he is looking at
     let want = 0, back = false; if (play && !P.air && s > .8 && P.knock <= 0) { want = Math.atan2(v.dot(lf), v.dot(fwd)); if (Math.abs(want) > 1.75) { back = true; want += want > 0 ? -Math.PI : Math.PI } }
     twist += (want - twist) * ease(12, dt); if (back) sp *= -1;
-    if (C.now != n) { const one = n.startsWith('Land'); C.play(n, cut ? .001 : landT < .1 ? .12 : one ? .09 : n == 'Tumble' ? .1 : fly || C.now?.startsWith('Fly') ? .3 : n == 'Launch' ? .08 : HOVERING[n] ? .3 : .18, one); C.now = n } cut = 0; C.act[n].timeScale = sp; C.advance(dt);
-    fl += ((fly ? 1 : 0) - fl) * ease(9, dt); q.identity().slerp(down, fl);
+    if (C.now != n) { const one = n.startsWith('Land'); C.play(n, cut ? .001 : P.slam ? .11 : landT < .1 ? .12 : one ? .09 : n == 'Tumble' ? .1 : fly || C.now?.startsWith('Fly') ? .3 : n == 'Launch' ? .08 : HOVERING[n] ? .3 : .18, one); C.now = n } cut = 0; C.act[n].timeScale = sp; C.advance(dt);
+    fl += ((fly ? 1 : 0) - fl) * ease(P.slam ? P.slD == 2 ? 36 : 24 : 9, dt);
+    // setting off with a boost he gathers himself first; coming out of one he rears up against the air, legs swinging through, and settles
+    const bo_ = play && P.air && P.bo && !P.slam ? 1 : 0; if (bo_ && !bo0) bK = 0; bo0 = bo_; bK += dt; if (fly0 && !fly && play && P.air && !P.slam && P.knock <= 0) flv += Math.min(1, v.length() / 110) * 8.5; fly0 = fly; if (!P.air || P.slam || !play) { flr *= Math.exp(-20 * dt); flv = 0 } else { flv += (-64 * flr - 6.6 * flv) * Math.min(dt, .033); flr = cl(flr + flv * Math.min(dt, .033), -.3, 1) }
+    { const p_ = (P.pitch - pit0) / dt; pit0 = P.pitch; pitR += (cl(p_, -5, 5) - pitR) * ease(9, dt) } tl_ += (cl(turnR * .17, -.38, .38) - tl_) * ease(6, dt);
+    sw_ += ((play && P.slam && P.slD == 0 ? 1 : 0) - sw_) * ease(P.slam && P.slD == 0 ? 20 : 26, dt); st_ = P.slam ? st_ + ((P.slD == 2 ? 1 : 0) - st_) * ease(34, dt) : 0;
+    q.identity().slerp(down, fl);
     kn += ((play && P.knock > 0 ? 1 : 0) - kn) * ease(P.knock > 0 ? 16 : 7, dt);
     brake += (cl((-acc.dot(fwd) - 25) / 95, 0, 1) * (P.air && !fly && kn < .1 && play ? 1 : 0) - brake) * ease(brake > .3 ? 5 : 11, dt);
     bank += (cl(turnR * s * -.010, -.22, .22) * (P.air ? 0 : 1) - bank) * ease(8, dt);
-    if (Math.abs(twist) > .01) q.multiply(qa.setFromAxisAngle(UP, twist)); if (Math.abs(bank) > .003) q.premultiply(qa.setFromAxisAngle(a.set(0, 0, 1), bank)); if (brake > .01) q.premultiply(qa.setFromAxisAngle(a.set(1, 0, 0), -.42 * brake));
+    if (Math.abs(twist) > .01) q.multiply(qa.setFromAxisAngle(UP, twist)); if (Math.abs(bank) > .003) q.premultiply(qa.setFromAxisAngle(a.set(0, 0, 1), bank)); { // on foot he leans into what his legs are doing: forward setting off, back when he digs in to stop, and settles past upright once
+      const on = play && !P.air && !P.fall && P.knock <= 0 && lw_() < .02 ? 1 : 0, h = Math.min(dt, .033), g = (a, m) => on * m * a / (Math.abs(a) + 45), az = acc.dot(fwd), ax = acc.dot(lf); lvZ += ((g(az, az < 0 ? .52 : .40) - lnZ) * 130 - lvZ * 13) * h; lvX += ((g(ax, .40) - lnX) * 130 - lvX * 13) * h; lnZ += lvZ * h; lnX += lvX * h; if (!on) { lnX *= Math.exp(-14 * dt); lnZ *= Math.exp(-14 * dt) }
+      if (Math.abs(lnX) + Math.abs(lnZ) > .004) q.premultiply(qa.setFromAxisAngle(a.set(1, 0, 0), lnZ)).premultiply(qa.setFromAxisAngle(a.set(0, 0, 1), -lnX)) }
+    if (Math.abs(flr) > .004) q.premultiply(qa.setFromAxisAngle(a.set(1, 0, 0), -.75 * flr * (1 - fl * .6))); if (brake > .01) q.premultiply(qa.setFromAxisAngle(a.set(1, 0, 0), -.42 * brake));
     cu_ += ((play && G.UB && G.UB.on ? 1 : 0) - cu_) * ease(G.UB && G.UB.on ? 12 : 16, dt); if (cu_ > .01) q.premultiply(qa.setFromAxisAngle(a.set(1, 0, 0), cu_ * -.30));
     if (kn > .01) { // thrown back: folded, chest to where it came from
       const h = Math.hypot(v.x, v.z); if (h > 2) { X.set(v.z, 0, -v.x).divideScalar(-h); c.set(-v.x / h, 0, -v.z / h); knQ.setFromRotationMatrix(new T.Matrix4().makeBasis(X.crossVectors(UP, c).clone(), UP, c)).multiply(qa.setFromAxisAngle(a.set(1, 0, 0), -.95 + Math.sin(P.knock * 2.4) * .35)) } qa.copy(H.g.quaternion).invert().multiply(knQ); q.slerp(qa, kn) }
     // dropping out of the sky, and the landing on one knee: how far into each he is
-    ff += ((play && P.hs && P.fall ? 1 : 0) - ff) * ease(P.hs ? 6 : 30, dt); rdy = P.hs ? P.rd || 0 : rdy * Math.exp(-12 * dt); const lw = play ? P.lw || 0 : 0, dip = P.lt >= 0 ? Math.exp(-P.lt * 8) * (P.lk || 0) : 0;
+    ff += ((play && P.hs && P.fall ? 1 : 0) - ff) * ease(P.hs ? 6 : 30, dt); rdy = P.hs ? P.rd || 0 : rdy * Math.exp(-12 * dt); const lw = play ? P.lw || 0 : 0, dip = P.lt >= 0 ? (P.lq ? Math.exp(-P.lt * 6) * Math.cos(P.lt * 13) * 1.7 : Math.exp(-P.lt * 8)) * (P.lk || 0) : 0;
     if (ff > .01) q.premultiply(qa.setFromAxisAngle(a.set(1, 0, 0), ff * (.16 + .34 * rdy + .04 * Math.sin(wob * 5))));
     // how he stands without the kneel: getting up is a blend from there, with both feet on the ground all the way
-    let K0 = null; if (lw > .004) { C.g.quaternion.copy(q); C.g.position.set(0, FEET, 0); C.g.updateMatrixWorld(true); K0 = { p: H.g.worldToLocal(C.bones.pelvis.getWorldPosition(V())), f: ['foot_r', 'foot_l'].map(k => C.bones[k].getWorldPosition(V())), q: ['foot_r', 'foot_l'].map(k => C.bones[k].getWorldQuaternion(new T.Quaternion())) } }
+    let K0 = null; if (lw > .004) { C.g.quaternion.copy(q); C.g.position.set(0, SOLE / H.g.scale.y, 0); C.g.updateMatrixWorld(true); K0 = { p: H.g.worldToLocal(C.bones.pelvis.getWorldPosition(V())), f: ['foot_r', 'foot_l'].map(k => C.bones[k].getWorldPosition(V())), q: ['foot_r', 'foot_l'].map(k => C.bones[k].getWorldQuaternion(new T.Quaternion())) } }
     if (lw > .004) q.slerp(LQ.setFromEuler(EU.set(.62 + .10 * dip, -.22, .16, 'YXZ')), lw);
-    C.g.quaternion.copy(q); C.g.position.set(0, FEET, 0);
-    if (lw > .004) { C.g.updateMatrixWorld(true); C.bones.pelvis.getWorldPosition(a); H.g.worldToLocal(a); C.g.position.add(b.set(0, FEET + .47 - .07 * dip, -.08).lerp(K0.p, 1 - lw).sub(a)) }
+    C.g.quaternion.copy(q); C.g.position.set(0, SOLE / H.g.scale.y, 0);
+    if (lw > .004) { C.g.updateMatrixWorld(true); C.bones.pelvis.getWorldPosition(a); H.g.worldToLocal(a); C.g.position.add(b.set(0, SOLE / H.g.scale.y + .47 - .07 * dip, -.08).lerp(K0.p, 1 - lw).sub(a)) }
     // an ordinary landing: feet stay where they touched, knees and back give with the speed he came in at, then he straightens up
     const ld = landT < .62 && !P.air && !P.fall && lw < .004 ? landV * (landT < .10 ? Math.sin(landT / .10 * Math.PI / 2) : 1 - T.MathUtils.smoothstep(landT, .10, .60)) * cl(1 - (s - 1) / 3, 0, 1) : 0;
     if (ld > .004) { C.g.updateMatrixWorld(true); const A = ['foot_r', 'foot_l'].map(k => [C.bones[k], C.bones[k].getWorldPosition(V()), C.bones[k].getWorldQuaternion(new T.Quaternion())]); C.g.position.y -= .30 * ld; C.g.position.z -= .07 * ld; C.g.updateMatrixWorld(true); X.setFromMatrixColumn(M, 0).normalize(); Z.setFromMatrixColumn(M, 2).normalize();
@@ -107,7 +121,31 @@ export async function start(G) {
     const hv = (P.air || !play) && !fly ? 1 - fl : 0; if (hv > .05 && kn < .5) { const z = cl(P.az || 0, -1.1, 1.1), x = cl(P.ax || 0, -1.1, 1.1), zv = cl((P.axv || 0) * .03, -.2, .2), w = hv * (1 - kn), y = cl(v.y / 60, -1, 1), bob = Math.sin(wob * 1.7) * .03;
       for (const [S, e] of [['r', -1], ['l', 1]]) { const ph = e * .05, lead = e * x > 0 ? 1 : .55; C.spin('thigh_' + S, X, w * (.30 * Math.max(0, z) - .02 * Math.min(0, z) - .24 * brake + .12 * Math.max(0, y) + bob * e + ph)); C.spin('thigh_' + S, Z, w * (x * .20 * lead + zv + e * .035)); C.spin('calf_' + S, X, w * (.05 * Math.max(0, z) + .22 * Math.min(0, z) + .08 * Math.abs(x) - .05 * brake - .15 * Math.max(0, y))); C.spin('foot_' + S, X, w * (.42 - .3 * brake));
         C.spin('upperarm_' + S, Z, w * e * (.10 + .16 * Math.max(0, e * -x) + .40 * brake + .14 * Math.max(0, -y) - .05 * Math.max(0, y))); C.spin('upperarm_' + S, X, w * (.30 * Math.max(0, z) - .16 * Math.max(0, -z) - .55 * brake + .06 * Math.sin(wob * 1.7 + e))) } }
+    // the body bends with the turn: chest first, legs swinging wide; and arches when he pulls up
+    if (fl > .05 && play && !P.slam) { const t = tl_ * fl, p_ = cl(pitR * .15, -.36, .36) * fl, fw = Math.min(1, v.length() / 90) * fl; for (const k of ['spine_01', 'spine_02', 'spine_03']) { C.spin(k, UP, t * .36); C.spin(k, lf, -p_ * .34) }
+      for (const [S, e] of [['r', -1], ['l', 1]]) { C.spin('thigh_' + S, UP, -t * .8); C.spin('thigh_' + S, lf, p_ * .7); C.spin('thigh_' + S, X, fw * .045 * Math.sin(wob * 7.3 + e * 1.4)); C.spin('calf_' + S, X, fw * (.05 + .05 * Math.sin(wob * 7.3 + e * 1.4 - .9))) } }
+    if (bK < .5 && play && P.air) { const u = Math.sin(Math.min(1, bK / .17) * Math.PI), o_ = bK > .12 ? Math.sin(Math.min(1, (bK - .12) / .36) * Math.PI) : 0; for (const k of ['spine_01', 'spine_02', 'spine_03']) C.spin(k, X, .13 * u - .09 * o_); for (const [S, e] of [['r', -1], ['l', 1]]) { C.spin('thigh_' + S, X, -.85 * u + .10 * o_); C.spin('calf_' + S, X, 1.15 * u); C.spin('upperarm_' + S, X, (1 - fl) * .75 * u) } }
+    if (Math.abs(flr) > .01 && play) { const w = flr; C.spin('spine_02', X, -.10 * w); for (const [S, e] of [['r', -1], ['l', 1]]) { C.spin('thigh_' + S, X, w * (-.85 - e * .18)); C.spin('calf_' + S, X, w * (.62 + e * .16)); C.spin('upperarm_' + S, Z, w * e * .85 * (1 - fl)); C.spin('upperarm_' + S, X, -.35 * w * (1 - fl)) } }
+    // dragged along by the body
+    { const air = play && (P.air || P.fall) ? 1 : 0, ds = Math.min(dt, .033), W = (1 - kn) * (1 - cu_) * (1 - lw) * (play ? 1 : 0); const ax = pull.dot(X), az = pull.dot(Z);
+      for (const L of LIMB) { let s_ = 1; if (L.arm) { C.bones[L.n].getWorldPosition(c); C.bones[L.n.replace('upper', 'lower')].getWorldPosition(d); s_ = cl(-d.sub(c).dot(Y) * 4.5, -1, 1) } const w = air ? L.arm ? 1 - .75 * fl : 1 - (L.shin ? .8 : .45) * fl : L.arm ? .4 : 0, tx = w * L.m * s_ * az / (Math.abs(az) + 75), tz = -w * L.m * s_ * ax / (Math.abs(ax) + 75);
+        L.vx += ((tx - L.x) * L.k - L.vx * L.d) * ds; L.vz += ((tz - L.z) * L.k - L.vz * L.d) * ds; L.x += L.vx * ds; L.z += L.vz * ds; if (W < .02) continue; if (L.shin) C.spin(L.n, X, W * Math.max(-.06, L.x + Math.abs(L.z) * .4)); else { C.spin(L.n, X, W * L.x); C.spin(L.n, Z, W * L.z) } } }
+    // Ground Slam. The wind-up: knees up, back arched, one fist drawn back over the shoulder
+    if (sw_ > .01) { const w = sw_, sc = H.g.scale.y * SZ; for (const k of ['spine_01', 'spine_02', 'spine_03']) C.spin(k, X, -.15 * w); C.spin('spine_03', Y, -.34 * w); C.spin('thigh_r', X, -.55 * w); C.spin('calf_r', X, 1.35 * w); C.spin('thigh_l', X, -1.30 * w); C.spin('calf_l', X, 1.50 * w); H.g.updateMatrixWorld(true);
+      C.bones.upperarm_r.getWorldPosition(c); C.reach(0, V().copy(c).addScaledVector(d.set(0, 0, 0).addScaledVector(X, -.42).addScaledVector(Y, .72).addScaledVector(Z, -.50).normalize(), .40 * sc), V().addScaledVector(X, -.8).addScaledVector(Z, -.5).addScaledVector(Y, .1), w);
+      C.bones.upperarm_l.getWorldPosition(c); C.reach(1, V().copy(c).addScaledVector(d.set(0, 0, 0).addScaledVector(X, .22).addScaledVector(Y, -.05).addScaledVector(Z, .95).normalize(), .47 * sc), V().addScaledVector(X, .7).addScaledVector(Y, -.7), w) }
+    // and the last moment before the street: feet under him, fist as high as it goes
+    if (st_ > .01) { const w = st_, sc = H.g.scale.y * SZ; C.spin('spine_02', X, .12 * w); C.spin('spine_03', Y, -.30 * w); C.spin('thigh_r', X, .05 * w); C.spin('calf_r', X, .95 * w); C.spin('thigh_l', X, -1.15 * w); C.spin('calf_l', X, 1.05 * w); H.g.updateMatrixWorld(true);
+      C.bones.upperarm_r.getWorldPosition(c); C.reach(0, V().copy(c).addScaledVector(d.set(0, 0, 0).addScaledVector(X, -.14).addScaledVector(Y, .96).addScaledVector(Z, -.24).normalize(), .50 * sc), V().addScaledVector(X, -.9).addScaledVector(Z, -.3), w);
+      C.bones.upperarm_l.getWorldPosition(c); C.reach(1, V().copy(c).addScaledVector(d.set(0, 0, 0).addScaledVector(X, .75).addScaledVector(Y, .15).addScaledVector(Z, .35).normalize(), .47 * sc), V().addScaledVector(Y, -.8).addScaledVector(Z, -.4), w) }
     if (kn > .02) for (const [S, e] of [['r', -1], ['l', 1]]) { const w = kn, f = Math.sin(wob * 11 + e * 1.3) * .10; C.spin('thigh_' + S, X, w * (-.75 + e * .22 + f)); C.spin('calf_' + S, X, w * (.55 + e * .15)); C.spin('upperarm_' + S, X, w * (-1.0 + e * .2 - f)); C.spin('upperarm_' + S, Z, w * e * .55); if (e > 0) { C.spin('spine_02', X, w * .3); C.spin('neck_01', X, w * .35) } }
+
+    // a jump on foot, or a step off an edge: he pushes off, the arms swing up in front of him bent, the knees come up at the top, and the legs reach for the ground again
+    ju += ((play && P.fall && !P.air && !P.hs && P.knock <= 0 ? 1 : 0) - ju) * ease(P.fall && !P.air ? 20 : 14, dt); if (ju > .01) { jk_ += (cl(v.y / 12, -1, 1) - jk_) * ease(22, dt); const w = ju * (1 - kn) * (1 - ff), up = Math.max(0, jk_), dn = Math.max(0, -jk_), top = 1 - jk_ * jk_, rn = cl((s - 1.5) / 4, 0, 1), sw = Math.sin(wob * 5) * .05 * dn;
+      C.spin('spine_01', X, w * (.10 * top + .10 * dn - .05 * up + .06 * rn)); C.spin('spine_02', X, w * (.08 * top + .06 * dn)); C.spin('neck_01', X, w * (-.10 * top + .06 * dn));
+      for (const [S, e] of [['r', -1], ['l', 1]]) { const ld = e < 0 ? 1 : 0, th = (1 - rn) * (-.62 * top - .34 * dn + .06 * up - .10 * ld * top) + rn * (ld ? -.85 * top - .55 * up - .45 * dn : .30 * up + .02 * top - .25 * dn), cf = (1 - rn) * (1.05 * top + .50 * dn + .04 * up) + rn * (ld ? 1.00 * top + .70 * up + .45 * dn : .45 * up + .85 * top + .40 * dn);
+        C.spin('thigh_' + S, X, w * th); C.spin('thigh_' + S, Z, w * e * .05); C.spin('calf_' + S, X, w * cf); C.spin('foot_' + S, X, w * (.55 * up + .28 * top - .12 * dn));
+        const op = rn * (ld ? .45 : -.30); C.spin('upperarm_' + S, X, w * (-.62 * up - .42 * top - .12 * dn + op + sw * e)); C.spin('upperarm_' + S, Z, w * e * (.10 + .06 * top + .20 * dn)); C.spin('lowerarm_' + S, X, w * (-1.05 * up - .85 * top - .55 * dn)) } } else jk_ = 1;
 
     // the ultimate: curled into a ball, knees to his chest, arms locked round his shins, head down
     if (cu_ > .02) { const w = cu_, sc = H.g.scale.y * SZ; for (const [k, n] of [['spine_01', .42], ['spine_02', .42], ['spine_03', .34], ['neck_01', .60], ['Head', .45]]) if (C.bones[k]) C.spin(k, X, n * w); for (const [S, e] of [['r', -1], ['l', 1]]) { C.spin('thigh_' + S, X, -2.30 * w); C.spin('calf_' + S, X, 2.50 * w); C.spin('foot_' + S, X, .5 * w) }
@@ -117,7 +155,7 @@ export async function start(G) {
         C.spin('thigh_' + S, X, ff * ((e > 0 ? -.55 : .10) * (1 - rdy) - rdy * (e > 0 ? .95 : .35) + .05 * f1)); C.spin('calf_' + S, X, ff * ((e > 0 ? .55 : .35) * (1 - rdy) + rdy * (e > 0 ? .85 : 1.05) + .06 * f2)); C.spin('thigh_' + S, Z, ff * e * (.10 + .16 * rdy)); C.spin('foot_' + S, X, ff * .35);
         C.bones['upperarm_' + S].getWorldPosition(c); d.set(0, 0, 0).addScaledVector(X, e * (.86 - .46 * cock)).addScaledVector(Y, .52 + .06 * f1 + .30 * cock - (i ? .2 * rdy : 0)).addScaledVector(Z, -.12 + .06 * f2 - .28 * cock).normalize(); C.reach(i, V().copy(c).addScaledVector(d, (.47 - .12 * cock) * sc), V().addScaledVector(Y, -.5).addScaledVector(Z, -.6).addScaledVector(X, e * .5 * cock), ff) } }
     // down on one knee: right fist and knee on the ground, left foot planted out to the side, left arm thrown up behind him
-    if (lw > .004) { const sc = H.g.scale.y * SZ, L = (x, y, z) => H.g.localToWorld(V(x, FEET + y, z)), D = (x, y, z) => V(x, y, z).applyQuaternion(H.g.quaternion), fe = C.fe ? .94 : 1;
+    if (lw > .004) { const sc = H.g.scale.y * SZ, L = (x, y, z) => H.g.localToWorld(V(x, SOLE / H.g.scale.y + y, z)), D = (x, y, z) => V(x, y, z).applyQuaternion(H.g.quaternion), fe = C.fe ? .94 : 1;
       C.spin('spine_01', D(1, 0, 0), lw * .14); C.spin('spine_02', D(1, 0, 0), lw * .14); C.spin('spine_03', D(1, 0, 0), lw * .06); C.spin('spine_03', D(0, 1, 0), lw * .22);
       C.leg(0, L(-.16, .135, -.42 * fe).lerp(K0.f[0], 1 - lw), D(-.25, -.55 * lw, 1), 1); C.leg(1, L(.50 * fe, .105, .20).lerp(K0.f[1], 1 - lw), D(.35, .8 * lw, .55), 1);
       ['foot_r', 'foot_l'].forEach((k, i) => { const B = C.bones[k]; B.parent.getWorldQuaternion(qa).invert(); B.quaternion.copy(qa.multiply(K0.q[i])); B.updateWorldMatrix(false, true) });
@@ -154,7 +192,7 @@ export async function start(G) {
     if (C.eyeM) C.eyeM.emissive.copy(H.eye.color);
     if (G.state == 'menu') C.down.set(0, -1, 0).transformDirection(M); else C.down.set(0, -1, 0);
     if (play) wind.copy(v).multiplyScalar(-1.4); else wind.set(0, 0, 0).addScaledVector(Z, -5); const l = wind.length(); if (l > 42) wind.multiplyScalar(42 / l);
-    sunL = sunL || SC.children.find(o => o.isDirectionalLight && o.castShadow); if (sunL) C.g.userData.sunD.value.subVectors(sunL.position, sunL.target.position).normalize(); if (H.capeOn) { C.stepCape(dt, wind); if (lw > .02) C.floorCape?.(H.g.localToWorld(c.set(0, FEET, 0)).y + .02) } if (C.hoodOn) C.stepHood(dt, wind);
+    sunL = sunL || SC.children.find(o => o.isDirectionalLight && o.castShadow); if (sunL) C.g.userData.sunD.value.subVectors(sunL.position, sunL.target.position).normalize(); if (H.capeOn) { C.stepCape(dt, wind); if (lw > .02) C.floorCape?.(H.g.localToWorld(c.set(0, SOLE / H.g.scale.y, 0)).y + .02) } if (C.hoodOn) C.stepHood(dt, wind);
   };
   // ── limp: every joint is a weight on a stick, thrown the way he was going, and the bones follow the sticks ──
   let rg = null; const RN = ['pelvis', 'spine_03', 'neck_01', 'Head', 'upperarm_r', 'upperarm_l', 'lowerarm_r', 'lowerarm_l', 'hand_r', 'hand_l', 'thigh_r', 'thigh_l', 'calf_r', 'calf_l', 'foot_r', 'foot_l', 'ball_r', 'ball_l'], RR = [.13, .13, .08, .115, .08, .08, .055, .055, .045, .045, .10, .10, .065, .065, .055, .055, .035, .035];
@@ -222,8 +260,8 @@ export async function start(G) {
     const be = k => { const n = make(k); if (n == C) return; if (C) { H.g.remove(C.g); SC.remove(C.cape, C.hood) } C = n; H.g.add(C.g); SC.add(C.cape, C.hood); const y = C.fe ? 1.655 : 1.699; H.eyes.forEach((o, i) => C.onHead(o, V(i ? .0315 : -.0315, y, .085))); H.cape = C.cape; H.body = C; C.now = ''; C.resetCape() };
     be(KIND(L0)); H.prep = L => { make(KIND(L)) };
     H.dressHair = H.setPose = () => { }; H.wear = L => { be(KIND(L)); H.capeOn = L.capeStyle != 'none' && (!L.outfit || L.outfit == 'suit'); C.dress(L); deck(C, L, H.U, gear) };
-    let fl = 0, kn = 0, lean = 0, tw = 0, gone = false, wob = Math.random() * 9; const W = { wind: 0, grab: 0, lift: 0, burst: 0, rest: 0, carry: 0, beam: 0 }, aim = V(0, 0, 1), wind = V(), knQ = new T.Quaternion(), q = new T.Quaternion(), qa = new T.Quaternion(), X = V(), Y = V(), Z = V(), F = V(), R_ = V(), a = V(), b = V(), c = V(), to = V();
-    H.show = v => { H.g.visible = v; C.cape.visible = v && H.capeOn; C.hood.visible = v && C.hoodOn; if (v) { C.resetCape(); C.now = ''; fl = kn = lean = tw = 0; for (const k in W) W[k] = 0 } };
+    let fl = 0, kn = 0, lean = 0, tw = 0, gone = false, wob = Math.random() * 9; const W = { wind: 0, grab: 0, lift: 0, burst: 0, rest: 0, carry: 0, beam: 0 }, aim = V(0, 0, 1), wind = V(), vL = V(), pl = V(), LB = LIMB.map(o => ({ ...o, x: 0, z: 0, vx: 0, vz: 0 })), knQ = new T.Quaternion(), q = new T.Quaternion(), qa = new T.Quaternion(), X = V(), Y = V(), Z = V(), F = V(), R_ = V(), a = V(), b = V(), c = V(), to = V();
+    H.show = v => { H.g.visible = v; C.cape.visible = v && H.capeOn; C.hood.visible = v && C.hoodOn; if (v) { C.resetCape(); C.now = ''; fl = kn = lean = tw = 0; vL.set(0, 0, 0); for (const l of LB) l.x = l.z = l.vx = l.vz = 0; for (const k in W) W[k] = 0 } };
     const arm = (i, dir, len, pole, w, fist) => { const sc = H.g.scale.y * SZ; C.bones['upperarm_' + (i ? 'l' : 'r')].getWorldPosition(c); C.reach(i, to.copy(c).addScaledVector(dir, len * sc), pole, w); if (!fist) C.open(i, w * .8) };
     H.cloth = (v, dt) => { dt = Math.max(dt, 1e-3); const f = H.f || {}, s = f.dead ? 'dead' : f.s, sp = v.length(), thrown = s == 'dead' || s == 'kn' || s == 'thr', fly = !thrown && s != 'carry' && s != 'held' && sp > 50, n = thrown ? 'Tumble' : fly ? s == 'dash' ? 'Fly' : 'Fly2' : 'Hover'; wob += dt;
       if (C.now != n) { C.play(n, C.now ? n == 'Tumble' ? .1 : .22 : 0); C.now = n } C.advance(dt);
@@ -235,6 +273,10 @@ export async function start(G) {
       C.g.quaternion.copy(q); C.g.position.set(0, FEET, 0); const hip = Math.max(fl, kn, Math.min(1, Math.abs(lean) + Math.abs(tw))); H.g.updateMatrixWorld(true); if (hip > .002) { C.bones.pelvis.getWorldPosition(a); H.g.worldToLocal(a); C.g.position.addScaledVector(b.set(0, -.12, 0).sub(a), hip); H.g.updateMatrixWorld(true) }
       const M = C.g.matrixWorld; X.setFromMatrixColumn(M, 0).normalize(); Y.setFromMatrixColumn(M, 1).normalize(); Z.setFromMatrixColumn(M, 2).normalize();
       if (hv > .05) for (const [S, e] of [['r', -1], ['l', 1]]) { C.spin('thigh_' + S, X, hv * (.30 * Math.max(0, z) + e * .06 + Math.sin(wob * 1.7) * .03 * e)); C.spin('calf_' + S, X, hv * (.10 * Math.abs(z) + .16 * W.rest)); C.spin('foot_' + S, X, hv * .40); C.spin('upperarm_' + S, Z, hv * e * (.14 + .22 * W.beam)); C.spin('upperarm_' + S, X, hv * (.25 * Math.max(0, z) + .30 * W.beam)) }
+      // arms and legs trail behind the body when it darts off or pulls up, like yours do
+      { pl.subVectors(v, vL).divideScalar(dt).clampLength(0, 420); vL.copy(v); const ds = Math.min(dt, .033), ax = pl.dot(X), az = pl.dot(Z), free = (1 - kn) * (s == 'held' || s == 'carry' ? 0 : 1), busy = Math.max(W.wind, W.grab, W.lift, W.burst, W.rest, W.carry);
+        for (const l of LB) { const w = l.arm ? (1 - .75 * fl) * (1 - busy) : 1 - (l.shin ? .8 : .45) * fl, tx = w * l.m * (l.arm ? .8 : 1) * az / (Math.abs(az) + 75), tz = -w * l.m * ax / (Math.abs(ax) + 75); l.vx += ((tx - l.x) * l.k - l.vx * l.d) * ds; l.vz += ((tz - l.z) * l.k - l.vz * l.d) * ds; l.x += l.vx * ds; l.z += l.vz * ds;
+          if (free < .02) continue; if (l.shin) C.spin(l.n, X, free * Math.max(-.06, l.x + Math.abs(l.z) * .4)); else { C.spin(l.n, X, free * l.x); C.spin(l.n, Z, free * l.z) } } }
       if (kn > .02) for (const [S, e] of [['r', -1], ['l', 1]]) { const k = Math.sin(wob * 11 + e * 1.3) * .10; C.spin('thigh_' + S, X, kn * (-.75 + e * .22 + k)); C.spin('calf_' + S, X, kn * (.55 + e * .15)); C.spin('upperarm_' + S, X, kn * (-1 + e * .2 - k)); C.spin('upperarm_' + S, Z, kn * e * .55) }
       // held by the throat: legs kicking, both hands at your wrists
       if (s == 'held') { for (const [S, e] of [['r', -1], ['l', 1]]) { C.spin('thigh_' + S, X, -.5 + .55 * Math.sin(wob * 13 + e * 1.4)); C.spin('calf_' + S, X, .7 + .4 * Math.sin(wob * 13 + e * 1.4 + 1)) } C.bones.neck_01.getWorldPosition(b); for (const i of [0, 1]) C.reach(i, V().copy(b).addScaledVector(F, .20).addScaledVector(R_, i ? -.07 : .07).addScaledVector(UP, -.06), V().addScaledVector(R_, i ? -1 : 1).addScaledVector(UP, -.6), .95) }
@@ -257,7 +299,13 @@ export async function start(G) {
       if (++nth < (away > 70 ? 3 : away > 24 ? 2 : 1)) { C.cape.position.copy(H.g.position).sub(at0); C.hood.position.copy(C.cape.position) } else { C.cape.position.set(0, 0, 0); C.hood.position.set(0, 0, 0); if (H.capeOn) C.stepCape(dt, wind); if (C.hoodOn) C.stepHood(dt, wind); nth = 0; at0.copy(H.g.position) } };
     H.wear(L0); H.show(false) };
   // everybody on the pavements and on two wheels gets this same body, in clothes of their own
-  const crowd = async k => { const c_ = pick(k), fe = k == 'woman', L = G.FOLK.map((o, i) => [o, i]).filter(([o]) => !!o.f == fe), R_ = fe ? { f: 1, top: 'tee', hair: 'pony', poses: [[.95, 1.2, .35, .5, 1.05, .25, 1.05, .25]] } : { top: 'coat', hair: 'short', poses: [[1.12, 1.5, 1.12, 1.5, .95, .35, .95, .35]] };
+  // sitting on two wheels: measured on the machine itself (y up, z forward), so that hands close round the grips and boots stand on the pegs. foot: the ankles, right then left
+  const sit = o => { let K = null; return { poses: [C => { const X = V(1, 0, 0), k = .955; C.g.updateMatrixWorld(true); const p = C.bones.pelvis.getWorldPosition(V()); K = [o.y / k - p.y, o.z / k - p.z]; const at = (x, y, z) => V(x / k, y / k - K[0], z / k - K[1]);
+    C.spin('pelvis', X, o.lean * .5); C.spin('spine_01', X, o.lean * .4); C.spin('spine_02', X, o.lean * .4); C.spin('spine_03', X, o.lean * .3); C.spin('neck_01', X, -o.lean * .7); C.spin('Head', X, -o.lean * .5 - .10); C.g.updateMatrixWorld(true);
+    for (const [i, S, e] of [[0, 'r', -1], [1, 'l', 1]]) { const f = o.foot[i]; C.leg(i, at(...f), V(e * o.kn, .35, 1), 1); C.foot(i, new T.Quaternion().setFromEuler(new T.Euler(o.toe[i], e * .10, 0)), new T.Quaternion().setFromEuler(new T.Euler(0, e * .10, 0)), 1);
+      C.reach(i, at(e * o.grip[0], o.grip[1], o.grip[2]), V(e * o.pole[0], o.pole[1], o.pole[2]), 1); const F_ = V(e * o.f[0], o.f[1], o.f[2]).normalize(), G_ = V(0, 1, 0).cross(F_).normalize(); C.hand(i, F_, V().crossVectors(F_, G_).negate().normalize(), 1); for (const [n, a] of [['01', .75], ['02', .95], ['03', .6]]) for (const g of ['index', 'middle', 'ring', 'pinky']) if (C.bones[g + '_' + n + '_' + S]) C.spin(g + '_' + n + '_' + S, G_, a) } }], at: k => [K[0] * k, K[1] * k] } };
+  const crowd = async k => { const c_ = pick(k), fe = k == 'woman', L = G.FOLK.map((o, i) => [o, i]).filter(([o]) => !!o.f == fe), R_ = fe ? { f: 1, top: 'tee', ride: 'bike', ...sit({ y: 1.045, z: -.30, lean: .16, hem: 1, f: [.50, -.22, .84], grip: [.212, 1.436, .190], pole: [.55, -.8, -.35], foot: [[-.135, .592, -.205], [.135, .275, -.085]], kn: .10, toe: [.12, .05] }) }
+      : { top: 'coat', boots: 1, ride: 'moto', ...sit({ y: 1.045, z: -.36, lean: .22, f: [.42, -.25, .88], grip: [.303, 1.312, .122], pole: [.85, -.45, -.3], foot: [[-.215, .465, -.125], [.215, .465, -.125]], kn: .42, toe: [.10, .10] }) };
     { let e = null; c_.root.traverse(m => { if (m.isSkinnedMesh && /Eyes/.test(m.name + m.material.name)) e = m.material.map }); G.setFace(fe, c_.body.material.map, e) }
     G.setMoves(fe ? 1 : 0, moves(c_)); await G.rest?.(); const gs = await people(c_, pack, [...L.map(l => l[0]), R_], G.rest); L.forEach(([, i], n) => G.setFolk(i, gs[n])); G.setRider(fe ? 1 : 0, gs[L.length]); c_.now = '' };
   if (G.FOLK) {  for (const k of ['man', 'woman']) await crowd(k) }

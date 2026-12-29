@@ -388,7 +388,7 @@ export default h => {
   };
 
   return {
-    half: 1720, lim: [1900, 1900], box: [-1600, 1600, -1600, 1650], ring: 0, cove: 0,
+    half: 1720, lim: [1900, 1900], box: [-1600, 1600, -1600, 2180], ring: 0, cove: 0,
     outline: [[-1690, -1690], [1690, -1690], [1690, 1480], [640, 1490], [612, 1400], [622, 900], [606, 740], [556, 690], [480, 740], [420, 860], [330, 1000], [210, 1090], [140, 1220], [95, 1480], [40, 1690], [-1690, 1690]],
     ground(x, z, d, def) {
       if (d > 26) return rim(x, z);
@@ -1241,7 +1241,7 @@ export default h => {
       await fringe(q, (x, z, rot, w, d, h, y, kd, c) => { const m = { x, z, w, d, h, rot, c: c ?? spick(pal), y, face: 1, kd }; q.home(m); if (max(abs(x), abs(z)) < 1760) { HOM.push(m); const kk = cellK(x, z); (HG.get(kk) || (HG.set(kk, []), HG.get(kk))).push(m) } });
     },
 
-    ships: { a: 520, b: 150, cx: 420, cz: 1960, n: 9 }, drop: [420, 1330],
+    ships: { a: 440, b: 150, cx: 570, cz: 1960, n: 9 }, drop: [420, 1330],
 
     lines: (() => {
       const sil = 0xccd1d3, car = st => c => { const { bx } = c, L = 14.4, W = 2.9, g = [bx(2.4, .6, L - 1.6, 0, .4, 0, 0x26292b), bx(W, 1.2, L, 0, 1.3, 0, sil), bx(W - .06, 1, L - .1, 0, 2.35, 0, 0x26323a), bx(W, .4, L, 0, 3.02, 0, sil), bx(W + .03, .2, L + .02, 0, 3.05, 0, st), bx(2.5, .22, L - .4, 0, 3.32, 0, 0x9aa1a4), bx(1.7, .34, 3, 0, 3.55, -2.4, 0x83898c)]; for (const z of [-5.3, -1.8, 1.8, 5.3]) g.push(bx(W + .05, 2.1, 1.35, 0, 1.9, z, st), bx(W + .07, .8, 1, 0, 2.35, z, 0x26323a)); for (const z of [-7.1, -3.55, 0, 3.55, 7.1]) g.push(bx(W, 1, .4, 0, 2.35, z, sil)); for (const s of [-1, 1]) g.push(bx(2.5, 1.9, .1, 0, 1.9, s * L / 2, st), bx(2.2, 1, .08, 0, 2.4, s * (L / 2 + .05), 0x1a2024), ...[-.9, .9].map(x => bx(.3, .2, .06, x, 1.2, s * (L / 2 + .07), 0xfff3d1))); return g };
@@ -1299,18 +1299,21 @@ if(shp>.5&&h1(vec2(floor(fs),5.))>.72){diffuseColor.rgb=mix(diffuseColor.rgb,vec
       for (const t in k.PROP) { const m = /^trus(\d+)\w/.exec(t); if (!m) continue; const c = RC[round(m[1] / 10)] || [.5, .56, .56], a = k.PROP[t].attributes.color; if (!a) continue; const q = new T.Color(...c); q.convertSRGBToLinear(); for (let i = 0; i < a.count; i++) if (a.getX(i) > a.getY(i) * 2.2) a.setXYZ(i, q.r, q.g, q.b) }
 
       // ---- poles and wires over the small streets and the lanes
-      const wire = (y, x, L, r = .025) => [0, 1, 2, 3].map(i => { const f = t => y - 1.1 * 4 * t * (1 - t), a = i / 4, b = (i + 1) / 4, l = hypot(L / 4, f(b) - f(a)); return bx(r * 2, r * 2, l, 0, 0, 0, 0x1c1e20).rotateX(-Math.atan2(f(b) - f(a), L / 4)).translate(x, (f(a) + f(b)) / 2, (a + b) / 2 * L) }), pole = [cyA(.13, .2, 10.6, 0, 5.3, 0, 0xa9a89f, 7), bx(2.2, .12, .12, 0, 10, 0, GY), bx(2, .12, .12, 0, 9.1, 0, GY), bx(1.4, .1, .1, 0, 7.6, 0, GY), cyA(.34, .34, .95, .55, 8.3, 0, 0x9ba0a0, 10), bx(.4, .5, .22, 0, 2.6, .16, 0xd9d6cc)];
-      prop('tkPole', [...pole, ...wire(10.1, -1, 28), ...wire(10.1, 0, 28), ...wire(10.1, 1, 28), ...wire(9.2, -.9, 28), ...wire(9.2, .9, 28), ...wire(7.6, .5, 28, .05), ...wire(7.4, -.4, 28, .06)], { far: 330, near: 90 }); prop('tkPolE', pole, { far: 330 });
-      let np = 0; const pl = (x, z, a, e) => { if (np > 1250) return; const w = !e && !k.isBuilt(x + sin(a) * 14, z + cos(a) * 14, 1.6) && !k.isBuilt(x + sin(a) * 26, z + cos(a) * 26, 1.6); place(w ? 'tkPole' : 'tkPolE', x, z, a); np++ };
+      const pole = [cyA(.13, .2, 10.6, 0, 5.3, 0, 0xa9a89f, 7), bx(2.2, .12, .12, 0, 10, 0, GY), bx(2, .12, .12, 0, 9.1, 0, GY), bx(1.4, .1, .1, 0, 7.6, 0, GY), cyA(.34, .34, .95, .55, 8.3, 0, 0x9ba0a0, 10), bx(.4, .5, .22, 0, 2.6, .16, 0xd9d6cc)];
+      prop('tkPole', pole, { far: 330, near: 90 }); prop('tkPolE', pole, { far: 330 });
+      const PLS = [], pl = (x, z, a) => { if (PLS.length <= 1250) PLS.push(place('tkPole', x, z, a)) };
       const VEN = [], small = [];
       for (const e of k.edges) {
         const A = Math.atan2(e.dx, e.dz), at = (u, off, sd) => [e.A.x + e.dx * u - e.dz * sd * (e.w / 2 + off), e.A.z + e.dz * u + e.dx * sd * (e.w / 2 + off)], u0 = e.A.r + 5, u1 = e.len - e.B.r - 5;
         if (e.br) continue;
-        if (e.w < 12 && !(abs(e.A.x - 560) < 190 && e.A.z > -400 && e.A.z < 520)) { const sd = e.i % 2 ? 1 : -1; for (let u = u0; u < u1; u += 28) { const [x, z] = at(u, .75, sd); if (k.roadD(x, z) > .4 && !k.isBuilt(x, z, .5)) pl(x, z, A, u + 28 > u1 + 6) } }
+        if (e.w < 12 && !(abs(e.A.x - 560) < 190 && e.A.z > -400 && e.A.z < 520)) { const sd = e.i % 2 ? 1 : -1; for (let u = u0; u < u1; u += 28) { const [x, z] = at(u, .75, sd); if (k.roadD(x, z) > .4 && !k.isBuilt(x, z, .5)) pl(x, z, A) } }
         for (const sd of [-1, 1]) for (let u = u0 + S(2, 40); u < u1; u += S(38, 75)) { const [x, z] = at(u, 3.1, sd); if (k.roadD(x, z) > 2 && ok(x, z, 1.1)) VEN.push([x, z, Math.atan2(e.dz * sd, -e.dx * sd)]) }
         for (const sd of [-1, 1]) if (S() < e.len / 150) { const [x, z] = at(S(u0, u1), 1.4, sd); if (k.roadD(x, z) > 1) small.push([x, z, A + PI / 2]) }
       }
-      for (const [x, z, a] of LPOLE) if (np < 880) pl(x, z, a);
+      // along each lane the poles stand 28 metres apart, so every wire meets the next one
+      { const R = new Map(); for (const [x, z, a] of LPOLE) { const v = Math.round((x * cos(a) - z * sin(a)) * 2) / 2 + '_' + a.toFixed(3); (R.get(v) || R.set(v, []).get(v)).push([x * sin(a) + z * cos(a), x, z, a]) }
+        for (const l of R.values()) { l.sort((p, q) => p[0] - q[0]); for (let i = 0; i < l.length;) { let j = i; while (j + 1 < l.length && l[j + 1][0] - l[j][0] < 62) j++; const [u0, x, z, a] = l[i], n = Math.round((l[j][0] - u0) / 28); for (let m = 0; m <= n; m++) { const X = x + sin(a) * 28 * m, Z = z + cos(a) * 28 * m; if (PLS.length < 880 && !k.isBuilt(X, Z, .7) && (!m || k.roadD(X, Z) > .4)) pl(X, Z, a) } i = j + 1 } } }
+      k.strung({ ps: PLS, ty: 'tkWir', L: 28, H: 10.1, sag: 1.1, w: [[-1, 0, .025], [0, 0, .025], [1, 0, .025], [-.9, -.9, .025], [.9, -.9, .025], [.5, -2.5, .05], [-.4, -2.7, .06]] });
       // drink machines in pairs, bicycles, corner mirrors
       const ven = c => [bx(1.02, 1.85, .78, 0, .95, 0, c), bx(.86, .95, .04, 0, 1.3, .4, 0xe9f3f6), ...[0, 1, 2].flatMap(j => [0, 1, 2, 3].map(i => bx(.13, .2, .1, -.3 + i * .2, 1.02 + j * .28, .43, [0xd02a20, 0x2f8f4e, 0xf2b21c, 0x1546a8][(i + j) % 4]))), bx(.7, .22, .05, 0, .42, .4, 0x1b1b1b)];
       prop('tkVen', [...ven(0xd02a20), ...ven(0xf0f1ee).map(g => g.translate(1.1, 0, 0))], { far: 240 }); prop('tkVe2', [...ven(0x1f5fb0), ...ven(0xf0f1ee).map(g => g.translate(1.1, 0, 0)), bx(.5, 1, .5, 2, .5, 0, 0x6d7a80)], { far: 240 });
@@ -1433,12 +1436,12 @@ if(shp>.5&&h1(vec2(floor(fs),5.))>.72){diffuseColor.rgb=mix(diffuseColor.rgb,vec
     ],
     mil: { name: 'the Self-Defence Force', ground: 0x4c5a38, ground2: 0x7b5e3f, heli: 0x4f5a3c, jet: 0x8d969c, police: [0x15171a, 0xf7f7f5], lights: [0xff2a1c, 0xff2a1c] },
     secrets: [
-      { id: 'mound', nm: 'The stone nobody moves', kind: 'find', prop: 'tkMnd', clue: 'The banks built around it. None of them will say why.', gift: 'A rebel\'s horned helmet' },
-      { id: 'dog', nm: 'The dog who waited', kind: 'find', prop: 'tkDog', clue: 'Still meets the evening train.', gift: 'A worn leather collar' },
-      { id: 'kirin', nm: 'Wings under the road', kind: 'find', prop: 'tkKir', clue: 'Every road in the country begins here, in the shade.', gift: 'Bronze wings' },
-      { id: 'spider', nm: 'The mother on the hill', kind: 'find', prop: 'tkSpi', clue: 'Eight legs, one address, very expensive rent.', gift: 'A spider mask' },
-      { id: 'tank', nm: 'Old iron at the top', kind: 'break', at: 'crimson', clue: 'The highest part of it once had tracks and a gun.', gift: 'A tank commander\'s cap' },
-      { id: 'beast', nm: 'The guest on the terrace', kind: 'break', at: 'monster', clue: 'Never checked in. Has the best view in the night quarter.', gift: 'A beast\'s head' },
+      { id: 'mound', nm: 'The stone nobody moves', kind: 'find', prop: 'tkMnd', clue: 'Find the old stone monument hidden between the bank towers', gift: 'A rebel\'s horned helmet' },
+      { id: 'dog', nm: 'The dog who waited', kind: 'find', prop: 'tkDog', clue: 'Find the statue of the loyal dog by the train station', gift: 'A worn leather collar' },
+      { id: 'kirin', nm: 'Wings under the road', kind: 'find', prop: 'tkKir', clue: 'Find the winged statues under the elevated highway', gift: 'Bronze wings' },
+      { id: 'spider', nm: 'The mother on the hill', kind: 'find', prop: 'tkSpi', clue: 'Find the giant spider statue below the skyscraper on the hill', gift: 'A spider mask' },
+      { id: 'tank', nm: 'Old iron at the top', kind: 'break', at: 'crimson', clue: 'Destroy The Crimson Tower. The top was built from scrapped tanks', gift: 'A tank commander\'s cap' },
+      { id: 'beast', nm: 'The guest on the terrace', kind: 'break', at: 'monster', clue: 'Destroy the hotel with a monster on its terrace', gift: 'A beast\'s head' },
     ],
   };
 };
