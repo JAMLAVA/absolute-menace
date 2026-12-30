@@ -1,6 +1,6 @@
 // Masks and helmets: clean shells sculpted over a smoothed copy of the wearer's head, with lenses, backing and fittings as real parts.
 import * as T from 'three';
-import { makeMatter } from './matter.js?v=2';
+import { makeMatter } from './matter.js?v=4';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), { abs, max, min, sin, cos, hypot, PI, floor, round } = Math, cl = T.MathUtils.clamp, mix = T.MathUtils.lerp;
@@ -56,6 +56,7 @@ const M = {
     f: (p, a) => { const x = abs(p.x), op = p.z > -.01 ? max(p.y - (1.6640 + .008 * bump(x, 0, .014) - .20 * max(0, x - .026)), a - 1.02 - .18 * ss(1.58, 1.66, p.y)) : 1; return min(p.y - 1.518, op, -almond(p, .0172, .0066, .24)) }, lens: p => almond(p, .0200, .0092, .24) },
   // the full mask: a skin-tight cloth over the whole head, made by fullMap; his own head is not drawn under it
   hfull: { f: (p, a) => p.y - JF(a), n: 1 }, hfulls: { f: (p, a) => p.y - JF(a), n: 1 },
+  blank: { f: (p, a) => p.y - JF(a), n: 1 },
   skull: { t: .0100, b: 30, d: .009, k: .006,
     o: p => { const x = abs(p.x), y = p.y; return .0085 * bump(hypot((x - .0325) / .0235, (y - 1.6950) / .0225), 1, .22) * ss(1.672, 1.690, y) + .0095 * bump(y, 1.6690 - .10 * (x - .05), .0085) * ss(.030, .046, x) * (1 - ss(.072, .088, x)) - .0085 * bump(x, .0540, .0140) * bump(y, 1.6330, .0200) - .0035 * bump(x, .070, .015) * bump(y, 1.722, .016) + (abs(y - 1.6215) < .0145 && x < .036 ? .0040 + .0030 * Math.sqrt(abs(cos(x / .0074 * PI))) - .0055 * bump(y, 1.6212 - 3 * x * x, .0013) : 0) + .005 * (1 - ss(.010, .030, x)) * (1 - ss(1.590, 1.602, y)) },
     f: (p, a) => { const x = abs(p.x), nose = p.z > 0 ? min(p.y - 1.6500 - .30 * max(0, .004 - x), 1.6760 - p.y - x * 1.25, x - .0008) : -1; return max(strap(p, a), min(1.24 - a - .26 * bump(p.y, 1.625, .040) - .14 * bump(p.y, 1.785, .03), p.y - 1.5760 - .030 * ss(.03, .065, x), 1.7820 - .2 * x - p.y, p.z > 0 ? (hypot((x - .0325) / .0178, (p.y - 1.6950 + .15 * (x - .032)) / .0160) - 1) * .016 : 1, -nose)) }, back: p => p.z > 0 ? max(.0225 - hypot(abs(p.x) - .0325, p.y - 1.695), min(.017 - abs(p.x), .018 - abs(p.y - 1.662))) : -1 },
@@ -84,6 +85,19 @@ function fullGeo() {
   return fullG = mergeGeometries(out);
 }
 
+// no face: the same shell with one part and no openings. From brow to chin every point is moved to the average distance of all that lies round it, so eyes, nose and mouth run together into one smooth surface
+let blankG = null;
+function blankGeo() {
+  if (blankG) return blankG; const g = fullGeo().clone(), P = g.attributes.position, n = P.count, ix = g.index ? g.index.array : Array.from({ length: n }, (_, i) => i), id = new Map(), of = [], D = [], R = [], A = [], a = V(), b = V(), c = V(), S2 = .24 * .24, /* its lower edge stays put: the neck grows out of it */ ed = (x, y, z, r0, r1) => { let m = 9; for (let i = 0; i < maskEdge.length; i += 6) m = min(m, hypot(abs(x) - maskEdge[i], y - maskEdge[i + 1], z - maskEdge[i + 2])); return ss(r0, r1, m) };
+  for (let i = 0; i < n; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => round(v * 2e4)).join(); let j = id.get(k); if (j == null) { id.set(k, j = D.length); a.fromBufferAttribute(P, i).sub(C0); R.push(a.length()); D.push(a.clone().normalize()); A.push(0) } of[i] = j }
+  for (let t = 0; t < ix.length; t += 3) { a.fromBufferAttribute(P, ix[t]); b.fromBufferAttribute(P, ix[t + 1]).sub(a); c.fromBufferAttribute(P, ix[t + 2]).sub(a); const s = b.cross(c).length(); for (let e = 0; e < 3; e++) A[of[ix[t + e]]] += s }
+  const Q = D.map((d, i) => { const y = d.y * R[i] + C0.y, z = d.z * R[i], w = .95 * ss(-.012, .040, z) * ed(d.x * R[i], y, z, .003, .034); /* and room for the hair that is tucked behind his ears */ const er = abs(d.x) * R[i] > .045 ? .0055 * Math.exp(-(((y - 1.680) / .028) ** 2) - (z / .026) ** 2) : 0; if (w <= 0) return R[i] + er; let s = 0, t = 0; for (let j = 0; j < D.length; j++) { const q = 2 - 2 * d.dot(D[j]); if (q > 7 * S2) continue; const f = A[j] * Math.exp(-q / (2 * S2)); s += f; t += f * R[j] } return mix(R[i], t / s + .0015, w) + er });
+  for (let i = 0; i < n; i++) { const j = of[i]; P.setXYZ(i, D[j].x * Q[j], D[j].y * Q[j] + C0.y, D[j].z * Q[j]) }
+  const nn = D.map(() => V()), N0 = g.attributes.normal; for (let t = 0; t < ix.length; t += 3) { a.fromBufferAttribute(P, ix[t]); b.fromBufferAttribute(P, ix[t + 1]).sub(a); c.fromBufferAttribute(P, ix[t + 2]).sub(a); b.cross(c); for (let e = 0; e < 3; e++) nn[of[ix[t + e]]].add(b) }
+  for (let i = 0; i < n; i++) { const j = of[i], w = ed(P.getX(i), P.getY(i), P.getZ(i), .001, .014) * (P.getZ(i) > -.04 ? 1 : 0); a.fromBufferAttribute(N0, i).lerp(b.copy(nn[j]).normalize(), w).normalize(); N0.setXYZ(i, a.x, a.y, a.z) }
+  g.attributes.part.array.fill(0); return blankG = g;
+}
+
 // his own head is drawn in under the mask, so nothing of it can show through. w: 0 on the neck, 1 on the head
 export function clothFit() {
   const c = V(0, 1.690, -.010), fit = p => { const f = ss(0, .045, p.z), w = ss(mix(1.572, 1.555, f), mix(1.616, 1.590, f), p.y); p.lerp(c, mix(.34, .20, f) * w); return w }; fit.plain = true; return fit;
@@ -92,6 +106,7 @@ export function clothFit() {
 export function maskGeo(k, fe, headGeo) {
   const id = k + fe; if (made.has(id)) return made.get(id);
   if (/^hfull/.test(k)) return fullGeo();
+  if (k == 'blank') return blankGeo();
   let full = null;
   const r0 = heads[fe] || (heads[fe] = headMap(headGeo())), D = M[k], base = blur(r0, D.b || 1), skin = blur(grow(r0, 1), 5), flat = D.n && blur(r0, 1), soft = D.n && blur(r0, 4), under = D.n && blur(grow(r0.map(v => -v), 2).map(v => -v), 3), R = new Float32Array(N), B = new Float32Array(N), p = V(), u = V();
   for (let j = 0; j <= H; j++) for (let i = 0; i < W; i++) { const n = i + j * W, th = TH(i), s = sin(PH(j)); u.set(s * sin(th), cos(PH(j)), s * cos(th)); const w = D.f == M.plate.f || /skull|horned|resp/.test(k) ? ss(1.10, 1.34, abs(th)) : 0, r = full ? full[n] : mix(base[n] + D.t, skin[n] + .0025, w); p.copy(u).multiplyScalar(r).add(C0); // a stretch mask thins out towards the neck, lies on the skin along the jaw and dips under it, so no edge stands out
@@ -112,7 +127,7 @@ const CODE = {
   domino: ['.0,.55', ''], plate: ['.38,.46', `col*=vec3(.74,.715,.68);float g=vn_(rp.xy*60.),g2=vn_(rp.yx*vec2(240.,18.));col*=.92+.10*g+.05*g2;rO+=.12*g;col*=1.-.5*ln_(ax,.0007)*step(1.745,y);`],
   cowl: ['.0,.62', `if(ax<.0062*(z<0.?smoothstep(1.655,1.725,y):1.)&&(y>1.7295||z<0.)){col=cE;mO=.6;rO=.35;}`],
   hopen: ['.04,.42', `if(z>0.){float U=1.7120+.30*max(0.,ax-.012)-.0050*exp(-ax*ax/.00012),L=1.6800+.0060*exp(-ax*ax/.00016)+1.15*max(0.,ax-.038);float e=min(min(U-y,y-L),(U-L)*.45);float w=max(length(fwidth(rp))*.6,.0003);col=mix(col,dot(cM,vec3(1.))<.09?vec3(.30,.31,.34):vec3(.016,.017,.022),smoothstep(-w,w,e));}`],
-  hfull: ['.0,.62', ``],
+  hfull: ['.0,.62', ``], blank: ['.0,.62', ``],
   skull: ['.0,.62', `float g=vn_(rp.xy*48.);col*=.84+.22*g;col*=1.-.45*exp(-pow(length(vec2((ax-.054)/.015,(y-1.633)/.020)),2.));float t=step(ax,.036)*step(abs(y-1.6215),.0145);col=mix(col,cM*1.12,t*.7);col*=1.-.75*t*max(ln_(mod(ax+.0037,.0074)-.0037,.0006),ln_(y-1.6212+3.*ax*ax,.0009));vec2 c=vec2(rp.x,y);float k=min(min(sd_(c,vec2(.012,1.777),vec2(.021,1.752)),sd_(c,vec2(.021,1.752),vec2(.014,1.738))),min(sd_(c,vec2(.021,1.752),vec2(.032,1.744)),sd_(c,vec2(-.046,1.728),vec2(-.055,1.712))));col*=1.-.7*ln_(k,.0006);`],
   visor: ['.55,.30', `float a=atan(ax,z),e=min(1.06-a-.35*max(0.,1.66-y),min(y-1.594-.03*smoothstep(.3,1.,a),1.752-y));float gz=smoothstep(-.0004,.0004,e);col=mix(col,vec3(.012,.014,.020),gz);rO=mix(rO,.07,gz);mO=mix(mO,.35,gz);col*=1.-.7*ln_(e,.0012);if(hot>.5)kE+=gz*glow*.40*exp(-pow((y-1.6965)/.006,2.))*(1.-smoothstep(.65,.95,a));`],
   resp: ['.08,.52', ``], horned: ['.12,.24', `col*=1.-.35*ln_(ax,.0008)*step(1.733,y);float bl=1.7065+.46*max(0.,ax-.010);col=mix(col,vec3(.03,.022,.024),smoothstep(.0,.002,y-bl-.003)*(1.-smoothstep(.009,.012,y-bl))*(1.-smoothstep(.050,.058,ax))*smoothstep(.008,.011,ax));`],
