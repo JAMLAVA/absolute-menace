@@ -128,6 +128,12 @@ export default k => {
       h: (x, z, h) => h,
       c: (x, z, h, sl, o) => [.7 * smo(.68, .74, fb(x, z, .003)), smo(4200, 5600, o + wob(x, z, .001, 900)), tw(sl, h, 4200, 5800, o + wob(x, z, .001, 900)), .1]
     },
+    lon: {
+      a: .12, B: [112, 52], roof: [0x6d6258, 0x8a5a48, 0x5b616b], yard: [0x4f7038, 0x5f7a40], wall: [0xb79a62, 0x9c5a44, 0xe6e0d2, 0xa98a5c, 0xcabb98, 0x8f5a48], leaf: [0x25411f, 0x4d6e30], farm: [0x5f7f38, 0x74904a, 0x4f7034, 0x8a9a54], mid: .1, tall: [12, 30], band: 1300, sn: 3000,
+      // a wide basin: low wooded heights to the north, a longer ridge to the south, the flat river plain between them
+      h(x, z, h, o) { if (h < -.2) return h; const n = -z - 1700 + wob(x, z, .001, 260), q = z - 2300 + wob(x, z, .0009, 320); return up(h, smo(200, 2600, n) * (52 + 60 * fb(x, z, .0012)) + smo(300, 3400, q) * (46 + 70 * fb(x + 700, z, .001)) + 8 * fb(x, z, .0016)) },
+      c(x, z, h, sl, o) { const n = fb(x, z, .0026), p = smo(.655, .7, n); return [p * .75 + .2 * smo(70, 110, h) * smo(.5, .6, n), smo(6800, 8600, o + wob(x, z, .001, 900)) * .9, tw(sl, h, 6400, 8600, o + wob(x, z, .001, 900)) * (1 - p), .15] }
+    },
     tok: {
       a: .1, B: [76, 46], roof: [0x5f6a74, 0x7a6a60], yard: [0x7a8268, 0x8a897e], wall: [0xd9d6cc, 0xc9c4b8, 0xe6e2d8, 0xb9b4aa, 0xcfc0ac], leaf: [0x1f3f24, 0x47682f], farm: [0x6d8a4c, 0x7f9a58, 0x5f7f44, 0x94a06a], mid: .2, tall: [12, 34], band: 1100, sn: 1100,
       h(x, z, h, o) { h = up(h, smo(5000, 8600, -x + wob(x, z, .0007, 800)) * (110 + 900 * mtn(x, z, .00075))); if (z > 2600) { const s = min(z - 5600 - x * .1 + wob(x, z, .001, 500), 12000); h = max(h, land(s)); if (s > 200) h += smo(300, 2500, s) * 260 * mtn(x, z, .0011) } return h },

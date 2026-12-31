@@ -3,7 +3,7 @@ import * as T from 'three';
 import { matN } from './matter.js?v=4';
 import { maskGeo, maskMat, clothFit, maskEdge } from './masks.js?v=38';
 import { people, moves } from './clothes.js?v=59';
-import { loadPack, makeHero } from './newhero.js?v=181';
+import { loadPack, makeHero } from './newhero.js?v=182';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = T.MathUtils.clamp, ease = (k, dt) => 1 - Math.exp(-k * dt), SZ = 1.06, FEET = -1.045, SOLE = -1.3376;
 let packP = null; export const load = () => packP || (packP = loadPack(window.PACK_BASE || 'hero/'));
 
@@ -55,7 +55,7 @@ export async function start(G) {
   // close up he is the full figure; otherwise the simple one, which also throws the shadow
   const statueTick = () => { if (stL && (G.state != 'menu' || performance.now() - stAt > 900)) castStatue(stL); if (!stN) return; const c_ = G.cam.position, near = Math.hypot(c_.x - FE.x, c_.z - FE.z) < 60; stN.visible = near; stFar.visible = !near };
 
-  let aim = V(0, 0, 1), hw = 0, fl = 0, air0 = true, landT = 9, landV = 0, cut = 0, upT = 9, slam0 = 0, gait = 0, twist = 0, brake = 0, kn = 0, cu_ = 0, clapW = 0, pw = 0, pwK = 'li', tk = 0, reachK = 0, bank = 0, spv = 0, face0 = 0, turnR = 0, wob = 0, sunL = null; const vel0 = V(), acc = V(), wind = V(), knQ = new T.Quaternion();
+  let aim = V(0, 0, 1), hw = 0, fl = 0, air0 = true, landT = 9, landV = 0, cut = 0, upT = 9, slam0 = 0, gait = 0, twist = 0, brake = 0, kn = 0, cu_ = 0, clapW = 0, elW = 0, elM = 0, el1 = 0, el2 = 0, gvW = 0, gvM = 0, gvT = 0, pw = 0, pwK = 'li', tk = 0, reachK = 0, bank = 0, spv = 0, face0 = 0, turnR = 0, wob = 0, sunL = null; const vel0 = V(), acc = V(), wind = V(), knQ = new T.Quaternion();
   let bw = 0, bi = 0, bT = 0, fr_ = 0, ju = 0, jk_ = 1, ff = 0, rdy = 0, gb = 0; const gAt = V(); const LQ = new T.Quaternion(), FT = new T.Quaternion(), TQ = new T.Quaternion(), EU = new T.Euler(0, 0, 0, 'YXZ');
   const lw_ = () => P.lw || 0, HOVERING = { Hover: 1, Launch: 1 };
   // what trails behind: every limb is a weight on a spring that the body drags along, legs slower than arms, shins slower than thighs. [bone, side, stiffness, damping, how far]
@@ -169,7 +169,7 @@ export async function start(G) {
     // held in the cell: both arms pulled out to the sides by the clamps
     if (P.cuf > .01) { const sc = H.g.scale.y * SZ; C.spin('spine_02', X, .10 * P.cuf); for (const [i, S, e] of [[0, 'r', -1], [1, 'l', 1]]) { C.bones['upperarm_' + S].getWorldPosition(c); C.reach(i, V().copy(c).addScaledVector(X, e * .52 * sc).addScaledVector(Y, .05 * sc), V().addScaledVector(Y, -.7).addScaledVector(Z, -.5), P.cuf) } }
     // where he is aiming
-    const cp = Math.cos(P.pitch), blo = play && G.WBR && G.WBR.on && !P.slam && P.knock <= 0 ? G.WBR.in ? 2 : 1 : 0, hot = G.K.Fire || P.held || P.throwT > 0 || blo; d.set(Math.sin(P.yaw) * cp, Math.sin(P.pitch), Math.cos(P.yaw) * cp); if (P.gaze && !play) aim.copy(d); else aim.lerp(d, ease(hot ? 30 : 11, dt)).normalize();
+    const cp = Math.cos(P.pitch), blo = play && G.WBR && G.WBR.on && !P.slam && P.knock <= 0 ? G.WBR.in ? 2 : 1 : 0, hot = G.K.Fire || P.held || P.throwT > 0 || blo || play && G.ELX && G.ELX.on; d.set(Math.sin(P.yaw) * cp, Math.sin(P.pitch), Math.cos(P.yaw) * cp); if (P.gaze && !play) aim.copy(d); else aim.lerp(d, ease(hot ? 30 : 11, dt)).normalize();
     // blowing: the chest fills for a moment, then all of him goes into it, arms swept back. Drawing a breath in is the same thing backwards
     { bT = blo ? bT + dt : 0; bw += ((blo ? 1 : 0) - bw) * ease(blo ? 11 : 6, dt); bi += ((blo == 2 || blo && bT < .07 ? 1 : 0) - bi) * ease(blo == 2 ? 8 : 10, dt);
       const fire = play && G.K.Fire && !P.over && !P.slam && P.knock <= 0 && lw < .3 && !P.held ? 1 : 0; fr_ += (fire - fr_) * ease(fire ? 16 : 6, dt); const fz = fr_ * (1 - bw) * (1 - tk) * (1 - pw) * (1 - cu_), w = bw * (1 - cu_);
@@ -194,6 +194,31 @@ export async function start(G) {
         if (pwK == 'li') { const k = sm(t, .05, .17), D = V().addScaledVector(UP, 1).addScaledVector(r, -.25).lerp(V().copy(aim).addScaledVector(r, -.05), k); C.spin('spine_03', r, w * (.22 * k - .10)); armTo(0, D, .53, .75); armTo(1, V().addScaledVector(UP, -.75).addScaledVector(r, .55).addScaledVector(fw, -.45 * k), .44, .2) }
         else if (pwK == 'me') { const k = sm(t, 1.35, 1.75), sh = .012 * (1 - k) * sm(t, .3, 1.2); C.spin('spine_03', r, w * (-.24 * (1 - k) + .30 * k)); for (const i of [0, 1]) { const e = i ? 1 : -1; armTo(i, V().addScaledVector(UP, 1).addScaledVector(r, e * .52).addScaledVector(fw, .30).lerp(V().copy(aim).addScaledVector(UP, -.35).addScaledVector(r, e * .22), k).add(V(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(sh * 2)), .52, 1 - .8 * k) } }
         else { const k = sm(t, .85, 1.1), q_ = t * 9.5, R_ = .42 * (1 - k); C.spin('spine_03', UP, w * .10 * Math.sin(q_) * (1 - k)); armTo(0, V().addScaledVector(UP, .85).addScaledVector(fw, .45).addScaledVector(r, -.30 + R_ * Math.cos(q_)).addScaledVector(fw, R_ * Math.sin(q_)).lerp(V().copy(aim), k), .52, .9); armTo(1, V().addScaledVector(UP, -.6).addScaledVector(r, .75).addScaledVector(fw, .15), .45, .7) } } }
+    // the gravity well: arms spread wide and knees bent under the weight. m 0 lifts and carries, 1 lets it all drop, 2 throws it outwards
+    { const o = play ? P.gv : null, sm = T.MathUtils.smoothstep; if (o) { gvM = o.m; gvT = o.t } const on = o && (!o.m || o.t < (o.m == 2 ? .8 : .7)) && !P.slam && P.knock <= 0 && clapW < .3 && tk < .3 && cu_ < .1 && lw < .3; gvW += ((on ? 1 : 0) - gvW) * ease(on ? 13 : 7, dt);
+      if (gvW > .01) { const w = gvW * (1 - .35 * fl), sc = H.g.scale.y * SZ, m = gvM, t = gvT, sn = Math.sin(P.yaw), cn = Math.cos(P.yaw), fw = V(sn, 0, cn), r = V(cn, 0, -sn), up = UP;
+        const lift = sm(t, .06, 1.15), hv = 1 - sm(t, .9, 3), k1 = sm(t, 0, .15), k2 = m == 2 ? sm(t, .24, .35) : sm(t, .15, .30), bob = Math.sin(wob * 1.3) * .035;
+        // the weight goes through his legs
+        const cr = m == 0 ? .5 + .5 * Math.sin(Math.min(1, lift) * Math.PI) * hv : m == 1 ? .5 - .35 * k1 + .75 * k2 * (1 - sm(t, .42, .7)) : .5 + .3 * k1 - .15 * k2, still = !P.air && !P.fall && s < 2.5 ? w * (1 - s / 2.5) : 0;
+        if (still > .01) { H.g.updateMatrixWorld(true); const A = ['foot_r', 'foot_l'].map(k => [C.bones[k], C.bones[k].getWorldPosition(V()), C.bones[k].getWorldQuaternion(new T.Quaternion())]); C.g.position.y -= .30 * cr * still; H.g.updateMatrixWorld(true);
+          A.forEach(([B, p_, q_], i) => { const e = i ? 1 : -1; p_.addScaledVector(X, e * .20 * sc * still).addScaledVector(Z, (i ? .10 : -.12) * sc * still); C.leg(i, p_, V().copy(Z).addScaledVector(X, e * .55), 1); B.parent.getWorldQuaternion(qa).invert(); B.quaternion.copy(qa.multiply(q_)) }) }
+        else if (P.air) for (const [S, e] of [['r', -1], ['l', 1]]) { const q_ = w * (1 - fl) * cr; C.spin('thigh_' + S, X, -q_ * (e > 0 ? .62 : .22)); C.spin('thigh_' + S, Z, e * q_ * .20); C.spin('calf_' + S, X, q_ * (e > 0 ? .95 : .60)) }
+        const ln = m == 0 ? .16 * (1 - lift) - .13 * lift : m == 1 ? -.10 * k1 + .42 * k2 * (1 - sm(t, .42, .7) * .7) : .22 * k1 * (1 - k2) + .12 * k2 - .13 * (1 - k1); for (const k of ['spine_01', 'spine_02', 'spine_03']) C.spin(k, r, w * ln * .75); H.g.updateMatrixWorld(true); const ch = C.bones.spine_03.getWorldPosition(V());
+        for (const [i, S, e] of [[0, 'r', -1], [1, 'l', 1]]) { C.bones['upperarm_' + S].getWorldPosition(c); const pt = (side, u_, f_, l) => V().addScaledVector(r, side * e).addScaledVector(up, u_).addScaledVector(fw, f_).normalize().multiplyScalar(l * sc).add(c), dr = (side, u_, f_) => V().addScaledVector(r, side * e).addScaledVector(up, u_).addScaledVector(fw, f_).normalize();
+          const wide = pt(.92, (e > 0 ? .02 : .20) + bob * e, .34, .50), to = wide.clone(), fd = dr(.80, .42, .30), pd = dr(.35, .62, .55);
+          if (m == 0) { to.copy(pt(.38, -.80, .46, .42)).lerp(pt(.66, -.34, .66, .47), sm(lift, 0, .5)).lerp(wide, sm(lift, .4, 1)); fd.lerp(dr(.3, -.2, .9), 1 - lift).normalize(); pd.lerp(dr(0, 1, .1), 1 - lift).normalize(); const j = .014 * sc * (hv * (1 - .4 * lift) + .12); to.x += (Math.random() - .5) * j; to.y += (Math.random() - .5) * j; to.z += (Math.random() - .5) * j }
+          else if (m == 1) { to.lerp(pt(.72, .62, .30, .50), k1).lerp(pt(.46, -.88, .16, .50), k2); fd.lerp(dr(.6, .8, .2), k1).lerp(dr(.62, -.30, .60), k2).normalize(); pd.lerp(dr(.1, -.7, .7), k1).lerp(dr(0, -1, .1), k2).normalize() }
+          else { const inn = ch.clone().addScaledVector(r, e * .15 * sc).addScaledVector(up, .04 * sc).addScaledVector(fw, .27 * sc); to.lerp(inn, k1).lerp(pt(.80, .10, .62, .54), k2); fd.lerp(dr(-.15, .9, .2), k1).lerp(dr(.25, .95, .05), k2).normalize(); pd.lerp(dr(.3, .1, .9), k1).lerp(dr(.80, -.05, .62), k2).normalize() }
+          C.reach(i, to, V().addScaledVector(up, -.85).addScaledVector(r, e * .35).addScaledVector(fw, -.45), w); C.hand(i, fd, pd, w); C.open(i, w * (m == 2 ? .4 + .6 * k2 : .85)) } } }
+    // lightning from both hands: held close in front of his chest, elbows bent and out, palms down, fingers hooked over like claws, and he leans into it. m 1 throws them wide, 2 holds the ball between them
+    { const o = play ? G.ELX : null, on = o && o.on && !P.slam && P.knock <= 0 && clapW < .3 && tk < .3 && gb < .3 && cu_ < .1; elW += ((on ? 1 : 0) - elW) * ease(on ? 20 : 9, dt); if (on) elM = o.ht > 0 ? 0 : o.m;
+      if (elW > .01) { const w = elW, sc = H.g.scale.y * SZ, r = b.crossVectors(UP, aim).normalize().clone(), up = V().crossVectors(aim, r).normalize(), j = () => (Math.random() - .5) * .016 * sc; el1 += ((elM == 1 ? 1 : 0) - el1) * ease(12, dt); el2 += ((elM == 2 ? 1 : 0) - el2) * ease(12, dt);
+        C.spin('spine_02', r, w * (.20 - .33 * el1 - .17 * el2) * (1 - .6 * fl)); C.spin('spine_03', r, w * (.10 - .22 * el1 + .10 * el2) * (1 - .6 * fl)); H.g.updateMatrixWorld(true); const ch = C.bones.spine_03.getWorldPosition(V());
+        for (const [i, S, e] of [[0, 'r', -1], [1, 'l', 1]]) { C.bones['upperarm_' + S].getWorldPosition(c); const D = V().copy(aim).addScaledVector(r, e * (.26 + 1.10 * el1)).addScaledVector(up, (e > 0 ? .05 : -.03) + .22 * el1).normalize(), near = (1 - el1) * (1 - el2), to = V().copy(c).addScaledVector(D, .49 * sc).lerp(V().copy(c).addScaledVector(aim, .30 * sc).addScaledVector(r, e * .09 * sc).addScaledVector(up, (e > 0 ? -.05 : -.08) * sc), near);
+          if (el2 > .01) to.lerp(ch.clone().addScaledVector(aim, .34 * sc).addScaledVector(up, -.03 * sc).addScaledVector(r, e * (.15 + .05 * (o ? o.ch || 0 : 0)) * sc), el2); to.x += j(); to.y += j(); to.z += j();
+          C.reach(i, to, V().addScaledVector(up, -.8 + .2 * near).addScaledVector(r, e * (.7 + .3 * near)).addScaledVector(aim, -.2 - .3 * near), w);
+          const fd = V().copy(D).multiplyScalar(.72).addScaledVector(up, .62).addScaledVector(r, e * .10).lerp(V().copy(aim).addScaledVector(up, .35), el2).lerp(V().copy(aim).addScaledVector(up, -.12).addScaledVector(r, e * .22), near).normalize(), pd = V().copy(D).multiplyScalar(.70).addScaledVector(up, -.66).lerp(V().copy(r).multiplyScalar(-e), el2).lerp(V().copy(aim).multiplyScalar(.42).addScaledVector(up, -.90), near).normalize(); C.hand(i, fd, pd, w); C.open(i, w * (.72 - .02 * near)) }
+        H.g.updateMatrixWorld(true) } }
     if (C.eyeM) C.eyeM.emissive.copy(H.eye.color);
     if (G.state == 'menu') C.down.set(0, -1, 0).transformDirection(M); else C.down.set(0, -1, 0);
     if (play) wind.copy(v).multiplyScalar(-1.4); else wind.set(0, 0, 0).addScaledVector(Z, -5); const l = wind.length(); if (l > 42) wind.multiplyScalar(42 / l);
@@ -201,6 +226,8 @@ export async function start(G) {
   };
   // ── limp: every joint is a weight on a stick, thrown the way he was going, and the bones follow the sticks ──
   let rg = null; const RN = ['pelvis', 'spine_03', 'neck_01', 'Head', 'upperarm_r', 'upperarm_l', 'lowerarm_r', 'lowerarm_l', 'hand_r', 'hand_l', 'thigh_r', 'thigh_l', 'calf_r', 'calf_l', 'foot_r', 'foot_l', 'ball_r', 'ball_l'], RR = [.13, .13, .08, .115, .08, .08, .055, .055, .045, .045, .10, .10, .065, .065, .055, .055, .035, .035];
+  /* where his fingertips are this moment, three on each hand: lightning starts there */
+  H.readTips = () => { H.tips ||= Array.from({ length: 6 }, () => V()); ['r', 'l'].forEach((S, i) => ['index', 'middle', 'pinky'].forEach((f, q) => { const B = C.bones[f + '_03_' + S] || C.bones[f + '_02_' + S] || C.bones['hand_' + S]; if (B) B.getWorldPosition(H.tips[i * 3 + q]) })) };
   H.rag = { start(v, spin) { C.now = ''; H.g.updateMatrixWorld(true); const p = RN.map(n => C.bones[n].getWorldPosition(V())), up = V().setFromMatrixColumn(C.bones.Head.matrixWorld, 1).normalize(), q0 = {}, L = [], D = (i, j) => p[i].distanceTo(p[j]);
       for (const n of [...RN, 'spine_01', 'spine_02']) q0[n] = C.bones[n].getWorldQuaternion(new T.Quaternion());
       const ln = (i, j, k = 1, lo = 0, hi = 0) => L.push([i, j, D(i, j), k, lo, hi]);

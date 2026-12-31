@@ -46,9 +46,23 @@ export default k => {
     // turned shape: [[radius, height], ...] from the foot up
     lathe(L, x, z, C, n = 16) { for (let i = 1; i < L.length; i++) { const [a, y] = L[i - 1], [b, e] = L[i], sl = hypot(b - a, e - y) || 1, ny = (a - b) / sl, nh = (e - y) / sl; for (let j = 0; j < n; j++) { const p = j / n * 2 * PI, q = (j + 1) / n * 2 * PI, N = t => [sin(t) * nh, ny, cos(t) * nh]; this.quad([x + sin(p) * a, y, z + cos(p) * a], [x + sin(q) * a, y, z + cos(q) * a], [x + sin(q) * b, e, z + cos(q) * b], [x + sin(p) * b, e, z + cos(p) * b], C, [N(p), N(q), N(q), N(p)]) } } return this }
 
+    // a rounded shrub of small tilted leaves over a dark heart: foot at y, radius r, height h, n leaves
+    crown(x, y, z, r, h, c, n = 30) {
+      const sh = f => [16, 8, 0].reduce((a, s) => a << 8 | min(255, (c >> s & 255) * f), 0);
+      this.lathe([[r * .5, y], [r * .86, y + h * .36], [r * .7, y + h * .75], [.02, y + h * .93]], x, z, sh(.5), 7);
+      for (let i = 0; i < n; i++) {
+        const v = 1 - (i + .5) / n * 1.75, w = Math.sqrt(max(0, 1 - v * v)), a = i * 2.39996, N = [cos(a) * w, v, sin(a) * w], o = [x + N[0] * r * .92, y + h * .48 + v * h * .48, z + N[2] * r * .92], s = r * .5;
+        const up = abs(v) > .9 ? [1, 0, 0] : [0, 1, 0], X = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; let U = X(up, N); const m = hypot(...U) || 1; U = U.map(q => q / m); const V = X(N, U), e = t => [0, 1, 2].map(j => U[j] * cos(a + t) + V[j] * sin(a + t)), A = e(0), B = e(PI / 2), g = (u, v, w) => o.map((p, j) => p + (A[j] * u + B[j] * v + N[j] * w) * s);
+        this.quad(g(-.6, 0, 0), g(0, -.36, .12), g(.6, 0, .34), g(0, .36, .12), sh([.78, 1, 1.22][i % 3]), [N, N, N, N])
+      }
+      return this
+    }
+
     // ---- walls and openings (x is the middle, y the foot, both on the current side) ------------------------------
     body(h, C = W(), { y0 = -9, w = this.w, d = this.d, x = 0, z = 0, top = R(0x6f6b66, 'flat') } = {}) { this.box(w, h - y0, d, x, y0, z, C, 'tu'); if (top) this.quad([x - w / 2, h, z + d / 2], [x + w / 2, h, z + d / 2], [x + w / 2, h, z - d / 2], [x - w / 2, h, z - d / 2], top); return this }
-    glass(x, y, w, h, z, st = 0) { const id = ++gid % 61, q = (u, v) => [30 + st, id + u * .9, v]; this.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], [q(0, 0), q(1, 0), q(1, 1), q(0, 1)]) }
+    glass(x, y, w, h, z, st = 0) {
+      if (st && h > 3.7) { this.glass(x, y + 2.9, w, h - 2.9, z, 0); h = 2.9 } if (st && w > 3.2) { const n = round(w / 1.9); for (let i = 0; i < n; i++) this.glass(x + ((i + .5) / n - .5) * w, y, w / n, h, z, st); return } // a wide shop wall is many displays side by side, with plain glass over them
+      const id = ++gid % 61, q = (u, v) => [30 + st, id + u * .9, v]; this.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], [q(0, 0), q(1, 0), q(1, 1), q(0, 1)]) }
     // t: trim colour, fw: frame width, k: 'dh' two sashes, 'case' two leaves, 'grid' small panes, 'pic' one pane, 'slide', 'trip' three lights
     win(x, y, w, h, { t = 0xf2efe6, fw = .13, k = 'dh', sill = 1, hood = 0, arch = 0, shut = 0, z = this.off, bars = t, dep = .1, gl = 0 } = {}) {
       this.at(2, () => { if (fw > .08) this.quad([x - w / 2 - fw, y - fw, z + .03], [x + w / 2 + fw, y - fw, z + .03], [x + w / 2 + fw, y + h + fw, z + .03], [x - w / 2 - fw, y + h + fw, z + .03], cd(t)); this.glass(x, y, w, h, z + .06, gl); if (shut) for (const s of [-1, 1]) { const a = x + s * (w * .75 + fw), e = w * .23; this.quad([a - e, y, z + .05], [a + e, y, z + .05], [a + e, y + h, z + .05], [a - e, y + h, z + .05], cd(shut)) } });
